@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import './register-page.css';
 
@@ -14,7 +14,41 @@ function LoginFieldIcon({ name }: { name: LoginIconName }) {
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const [errorKey, setErrorKey] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [noticeKey, setNoticeKey] = useState('');
+  const emailRef = useRef<HTMLInputElement>(null);
   const { t } = useTranslation();
+
+  const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorKey('');
+    const form = new FormData(event.currentTarget);
+    setSubmitting(true);
+    try {
+      const { loginWithEmailPassword } = await import('../../services/auth_service');
+      await loginWithEmailPassword(String(form.get('email') ?? ''), String(form.get('password') ?? ''), form.get('remember') === 'on');
+      window.location.assign('/overview');
+    } catch (error) {
+      const { authErrorTranslationKey } = await import('../../services/auth_service');
+      setErrorKey(authErrorTranslationKey(error));
+      setSubmitting(false);
+    }
+  };
+
+  const handlePasswordReset = async () => {
+    setErrorKey(''); setNoticeKey('');
+    const email = emailRef.current?.value.trim() ?? '';
+    if (!email) { setErrorKey('authEnterEmailForReset'); return; }
+    try {
+      const { sendPasswordReset } = await import('../../services/auth_service');
+      await sendPasswordReset(email);
+      setNoticeKey('authResetEmailSent');
+    } catch (error) {
+      const { authErrorTranslationKey } = await import('../../services/auth_service');
+      setErrorKey(authErrorTranslationKey(error));
+    }
+  };
 
   return (
     <main className="register-page">
@@ -34,24 +68,26 @@ export default function LoginPage() {
         <div className="register-card login-card">
           <h1 id="login-title">{t('loginTitle')}</h1>
           <p className="login-intro">{t('loginIntro')}</p>
-          <form className="login-form" onSubmit={(event) => event.preventDefault()}>
+          <form className="login-form" onSubmit={handleLogin}>
             <label className="register-field">
               <span>{t('emailAddress')}</span>
-              <span className="register-input-wrap"><LoginFieldIcon name="mail" /><input name="email" type="email" placeholder={t('enterEmail')} autoComplete="email" /></span>
+              <span className="register-input-wrap"><LoginFieldIcon name="mail" /><input ref={emailRef} required name="email" type="email" placeholder={t('enterEmail')} autoComplete="email" /></span>
             </label>
             <label className="register-field">
               <span>{t('password')}</span>
               <span className="register-input-wrap">
                 <LoginFieldIcon name="lock" />
-                <input name="password" type={showPassword ? 'text' : 'password'} placeholder={t('enterPassword')} autoComplete="current-password" />
+                <input required name="password" type={showPassword ? 'text' : 'password'} placeholder={t('enterPassword')} autoComplete="current-password" />
                 <button className="register-password-toggle" type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? t('hidePassword') : t('showPassword')}>{showPassword ? t('hidePassword') : t('showPassword')}</button>
               </span>
             </label>
             <div className="login-options">
               <label className="login-remember"><input type="checkbox" name="remember" /> {t('rememberMe')}</label>
-              <button className="login-forgot" type="button">{t('forgotPassword')}</button>
+              <button className="login-forgot" type="button" onClick={() => void handlePasswordReset()}>{t('forgotPassword')}</button>
             </div>
-            <a className="login-submit" href="/overview">{t('logIn')}</a>
+            {errorKey && <p className="auth-error-message" role="alert">{t(errorKey)}</p>}
+            {noticeKey && <p className="auth-success-message" role="status">{t(noticeKey)}</p>}
+            <button className="login-submit" type="submit" disabled={submitting}>{submitting ? t('authSubmitting') : t('logIn')}</button>
           </form>
           <div className="register-divider"><span>{t('or')}</span></div>
           <p className="login-register-prompt">{t('dontHaveAccount')} <a href="/register">{t('createAccountTitle')}</a></p>

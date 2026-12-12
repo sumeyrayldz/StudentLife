@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import './register-page.css';
 
@@ -17,7 +17,31 @@ function FieldIcon({ name }: { name: FieldIconName }) {
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
+  const [errorKey, setErrorKey] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const { t } = useTranslation();
+
+  const handleRegister = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorKey('');
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get('name') ?? '').trim();
+    const email = String(form.get('email') ?? '').trim();
+    const password = String(form.get('password') ?? '');
+    const confirmation = String(form.get('confirmPassword') ?? '');
+    if (password !== confirmation) { setErrorKey('authPasswordsDoNotMatch'); return; }
+
+    setSubmitting(true);
+    try {
+      const { registerWithEmailPassword } = await import('../../services/auth_service');
+      await registerWithEmailPassword(name, email, password);
+      window.location.assign('/overview');
+    } catch (error) {
+      const { authErrorTranslationKey } = await import('../../services/auth_service');
+      setErrorKey(authErrorTranslationKey(error));
+      setSubmitting(false);
+    }
+  };
 
   return (
     <main className="register-page">
@@ -37,30 +61,31 @@ export default function RegisterPage() {
         <div className="register-card">
           <h1 id="register-title">{t('createAccountTitle')}</h1>
           <p className="register-intro">{t('createAccountIntro')}</p>
-          <form className="register-form" onSubmit={(event) => event.preventDefault()}>
+          <form className="register-form" onSubmit={handleRegister}>
             <label className="register-field">
               <span>{t('fullName')}</span>
-              <span className="register-input-wrap"><FieldIcon name="person" /><input name="name" type="text" placeholder={t('enterFullName')} autoComplete="name" /></span>
+              <span className="register-input-wrap"><FieldIcon name="person" /><input required name="name" type="text" placeholder={t('enterFullName')} autoComplete="name" /></span>
             </label>
             <label className="register-field">
               <span>{t('emailAddress')}</span>
-              <span className="register-input-wrap"><FieldIcon name="mail" /><input name="email" type="email" placeholder={t('enterEmail')} autoComplete="email" /></span>
+              <span className="register-input-wrap"><FieldIcon name="mail" /><input required name="email" type="email" placeholder={t('enterEmail')} autoComplete="email" /></span>
             </label>
             <label className="register-field">
               <span>{t('password')}</span>
               <span className="register-input-wrap">
-                <FieldIcon name="lock" /><input name="password" type={showPassword ? 'text' : 'password'} placeholder={t('createPassword')} autoComplete="new-password" />
+                <FieldIcon name="lock" /><input required minLength={6} name="password" type={showPassword ? 'text' : 'password'} placeholder={t('createPassword')} autoComplete="new-password" />
                 <button className="register-password-toggle" type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? t('hidePassword') : t('showPassword')}>{showPassword ? t('hidePassword') : t('showPassword')}</button>
               </span>
             </label>
             <label className="register-field">
               <span>{t('confirmPassword')}</span>
               <span className="register-input-wrap">
-                <FieldIcon name="lock" /><input name="confirmPassword" type={showConfirmation ? 'text' : 'password'} placeholder={t('confirmPasswordPlaceholder')} autoComplete="new-password" />
+                <FieldIcon name="lock" /><input required minLength={6} name="confirmPassword" type={showConfirmation ? 'text' : 'password'} placeholder={t('confirmPasswordPlaceholder')} autoComplete="new-password" />
                 <button className="register-password-toggle" type="button" onClick={() => setShowConfirmation((visible) => !visible)} aria-label={showConfirmation ? t('hideConfirmation') : t('showConfirmation')}>{showConfirmation ? t('hidePassword') : t('showPassword')}</button>
               </span>
             </label>
-            <button className="register-submit" type="button">{t('register')}</button>
+            {errorKey && <p className="auth-error-message" role="alert">{t(errorKey)}</p>}
+            <button className="register-submit" type="submit" disabled={submitting}>{submitting ? t('authSubmitting') : t('register')}</button>
           </form>
           <div className="register-divider"><span>{t('or')}</span></div>
           <p className="register-login-prompt">{t('alreadyHaveAccount')} <a href="/login">{t('logIn')}</a></p>

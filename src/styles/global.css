@@ -9,3 +9,6 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; min-height: 100vh; }
+.app-auth-loading { display: grid; min-height: 100vh; place-items: center; color: #28205f; font-weight: 600; }
+.app-data-empty { padding: 14px 0; color: #717790; }
+.app-data-error { margin: 0; border-radius: 10px; padding: 11px 14px; background: #fff0f1; color: #ad263b; }

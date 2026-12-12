@@ -28,6 +28,9 @@
 .register-password-toggle { position: absolute; right: 12px; border: 0; padding: 5px; background: transparent; color: #777e99; cursor: pointer; font: inherit; font-size: 0.78rem; font-weight: 650; }
 .register-submit { min-height: 54px; margin-top: 9px; border: 0; border-radius: 12px; background: linear-gradient(100deg, #5741bd, #6946c8); color: #fff; cursor: pointer; font: inherit; font-size: 1.05rem; font-weight: 700; }
 .register-submit:hover { background: #5138b8; }
+.register-submit:disabled, .login-submit:disabled { cursor: wait; opacity: .72; }
+.auth-error-message { margin: 4px 0; border-radius: 9px; padding: 10px 12px; background: #fff0f2; color: #b42336; font-size: .88rem; line-height: 1.4; }
+.auth-success-message { margin: 4px 0; border-radius: 9px; padding: 10px 12px; background: #eaf8f0; color: #177245; font-size: .88rem; line-height: 1.4; }
 .register-divider { display: flex; align-items: center; gap: 18px; margin: 24px 0; color: #727994; }
 .register-divider::before, .register-divider::after { height: 1px; flex: 1; background: #d9dbe7; content: ''; }
 .register-login-prompt { margin: 0; color: #68718c; text-align: center; font-size: 0.95rem; }
