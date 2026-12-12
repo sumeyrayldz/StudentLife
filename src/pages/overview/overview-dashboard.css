@@ -1,0 +1,60 @@
+.app-main.overview-main { padding: 0; }
+.overview-dashboard { min-height: 100vh; color: #171c45; }
+.overview-topbar { position: sticky; z-index: 10; top: 0; display: flex; min-height: 70px; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid #e8e9f1; padding: 0 28px; background: #fff; }
+.overview-topbar h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.035em; }
+.overview-toolbar { display: flex; align-items: center; gap: 16px; }
+.overview-language-wrap { position: relative; }
+.overview-language-button { display: inline-flex; min-height: 42px; align-items: center; gap: 8px; border: 1px solid #e6e7ef; border-radius: 24px; padding: 0 13px; background: #fff; color: #171c45; cursor: pointer; font: inherit; font-weight: 650; }
+.overview-language-button svg { width: 16px; height: 16px; }
+.overview-language-menu { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; display: grid; width: 160px; gap: 3px; border: 1px solid #e5e6ef; border-radius: 12px; padding: 6px; background: #fff; box-shadow: 0 12px 30px #1a1c3a18; }
+.overview-language-menu button { display: flex; min-height: 38px; align-items: center; gap: 9px; border: 0; border-radius: 8px; padding: 0 9px; background: transparent; color: #252b49; cursor: default; font: inherit; text-align: left; }
+.overview-language-menu button:hover { background: #f4f3fc; }
+.overview-toolbar-divider { width: 1px; height: 30px; background: #e8e9f1; }
+.overview-icon-button, .overview-profile-button { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: #171c45; cursor: default; }
+.overview-icon-button { position: relative; width: 42px; height: 42px; }
+.overview-icon-button svg { width: 23px; height: 23px; }
+.overview-notification-dot { position: absolute; top: 7px; right: 7px; width: 9px; height: 9px; border: 1px solid white; border-radius: 50%; background: #ed5660; }
+.overview-profile-button { gap: 8px; font: inherit; font-weight: 600; }
+.overview-profile-button > svg { width: 15px; height: 15px; }
+.overview-avatar { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: #efedff; color: #5f52bd; }
+.overview-avatar svg { width: 24px; height: 24px; }
+.overview-content { display: grid; gap: 16px; padding: 20px 24px 26px; }
+.overview-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.overview-feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.overview-activity-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.overview-card { min-width: 0; border: 1px solid #e7e8f1; border-radius: 17px; background: #fff; box-shadow: 0 5px 18px #252b4908; }
+.overview-card h2 { margin: 0; color: #202544; font-size: 1rem; font-weight: 700; letter-spacing: -0.015em; }
+.overview-summary-card { min-height: 126px; padding: 18px; }
+.overview-feature-card { min-height: 224px; padding: 20px; }
+.overview-activity-card { min-height: 250px; padding: 20px; }
+
+@media (max-width: 1080px) {
+  .overview-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview-activity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview-activity-card:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .app-main.overview-main { padding: 0; }
+  .overview-topbar { min-height: 62px; padding: 0 16px; }
+  .overview-topbar h1 { font-size: 1.2rem; }
+  .overview-toolbar { gap: 8px; }
+  .overview-language-button { min-height: 38px; gap: 5px; padding: 0 9px; }
+  .overview-toolbar-divider { height: 24px; }
+  .overview-icon-button { width: 36px; height: 36px; }
+  .overview-profile-button { gap: 5px; }
+  .overview-profile-button > span:not(.overview-avatar) { display: none; }
+  .overview-avatar { width: 36px; height: 36px; }
+  .overview-content { gap: 12px; padding: 14px 14px 22px; }
+  .overview-summary-grid { gap: 10px; }
+  .overview-feature-grid { grid-template-columns: 1fr; gap: 10px; }
+  .overview-activity-grid { grid-template-columns: 1fr; gap: 10px; }
+  .overview-activity-card:last-child { grid-column: auto; }
+  .overview-summary-card { min-height: 112px; padding: 14px; }
+  .overview-feature-card { min-height: 190px; padding: 17px; }
+  .overview-activity-card { min-height: 190px; padding: 17px; }
+}
+@media (max-width: 420px) {
+  .overview-summary-grid { grid-template-columns: 1fr; }
+  .overview-toolbar { gap: 5px; }
+  .overview-profile-button { padding: 0; }
+}

@@ -1,0 +1,26 @@
+.overview-shell { display: flex; min-height: 100vh; background: #f7f8fc; }
+.overview-sidebar { position: fixed; z-index: 20; inset: 0 auto 0 0; display: flex; width: 252px; flex-direction: column; padding: 20px 15px; background: linear-gradient(165deg, #17174e 0%, #252365 52%, #302b78 100%); color: #fff; }
+.overview-brand { display: flex; min-height: 56px; align-items: center; gap: 10px; padding: 0 10px; color: #fff; font-size: 1.3rem; font-weight: 700; letter-spacing: -0.025em; text-decoration: none; }
+.overview-brand img { width: 84px; height: 84px; object-fit: contain; }
+.overview-navigation { display: grid; gap: 6px; margin-top: 26px; }
+.overview-nav-item { display: flex; width: 100%; min-height: 46px; align-items: center; gap: 14px; border: 0; border-radius: 9px; padding: 0 16px; background: transparent; color: #f7f7ff; cursor: default; font: inherit; font-size: 0.98rem; text-align: left; }
+.overview-nav-item.is-active { background: linear-gradient(100deg, #6150c7, #7562d4); box-shadow: 0 5px 16px #13124730; }
+.overview-nav-icon { width: 23px; height: 23px; flex: 0 0 23px; }
+.overview-nav-divider { height: 1px; margin: 16px 16px 14px; background: #ffffff48; }
+.overview-main { width: calc(100% - 252px); min-height: 100vh; margin-left: 252px; }
+.overview-mobile-header { display: none; }
+.overview-menu-toggle { display: none; }
+
+@media (max-width: 760px) {
+  .overview-shell { display: block; padding-top: 64px; }
+  .overview-mobile-header { position: fixed; z-index: 30; inset: 0 0 auto; display: flex; height: 64px; align-items: center; justify-content: space-between; padding: 0 18px; background: #1b1b58; color: #fff; }
+  .overview-mobile-header .overview-brand { min-height: auto; padding: 0; font-size: 1.12rem; }
+  .overview-mobile-header .overview-brand img { width: 72px; height: 72px; }
+  .overview-menu-toggle { display: grid; width: 42px; height: 42px; align-content: center; justify-items: center; gap: 5px; border: 1px solid #ffffff40; border-radius: 10px; background: transparent; }
+  .overview-menu-toggle span { width: 19px; height: 2px; border-radius: 2px; background: #fff; }
+  .overview-sidebar { top: 64px; bottom: 0; width: min(290px, 84vw); transform: translateX(-102%); transition: transform 180ms ease; box-shadow: 16px 0 30px #11133b20; }
+  .overview-sidebar.is-open { transform: translateX(0); }
+  .overview-desktop-brand { display: none; }
+  .overview-navigation { margin-top: 4px; }
+  .overview-main { width: 100%; min-height: calc(100vh - 64px); margin-left: 0; }
+}
