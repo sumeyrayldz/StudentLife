@@ -1,8 +1,6 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { changeAppLanguage } from '../../i18n';
 import AppLayout from '../../components/AppLayout';
-import { auth } from '../../firebase_auth';
 import { useUserRecords } from '../../hooks/useUserRecords';
 import type { BudgetTransaction } from './budget-data';
 import './budget-page.css';
@@ -68,20 +66,17 @@ function ExpensesChart({ rows, period, t, money, locale, displayedMonth }: { row
   const bottom = 174; const height = 158; const left = 48; const width = 345 / count;
   return bins.some((bin) => bin.value > 0) ? <svg className="budget-expenses-svg" viewBox="0 0 410 220" role="img" aria-label={t(period === 'weekly' ? 'weeklyExpenses' : 'monthlyExpenses')}>
     {[0, 1, 2, 3, 4].map((tick) => { const value = axisMax * tick / 4; const y = bottom - tick / 4 * height; return <g key={tick}><line x1="42" y1={y} x2="397" y2={y} className="budget-chart-gridline" /><text x="34" y={y + 4} textAnchor="end" className="budget-chart-axis-label">{Math.round(value).toLocaleString(locale)}</text></g>; })}
-    {bins.map((bin, index) => { const barHeight = bin.value / axisMax * height; const x = left + index * width + width * 0.2; const dateText = period === 'weekly' ? new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(bin.start) : t('weekNumber', { number: index + 1 }); return <g key={bin.start.toISOString()}><text x={x + width * .3} y={bottom - barHeight - 7} textAnchor="middle" className="budget-chart-value">{money(bin.value)}</text><rect x={x} y={bottom - barHeight} width={width * .6} height={Math.max(0, barHeight)} rx="5" className="budget-chart-bar" /><text x={x + width * .3} y="198" textAnchor="middle" className="budget-chart-axis-label">{dateText}</text></g>; })}
+    {bins.map((bin, index) => { const barHeight = bin.value / axisMax * height; const x = left + index * width + width * 0.2; const dateText = period === 'weekly' ? new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(bin.start) : t('weekNumber').replace('{{number}}', String(index + 1)); return <g key={bin.start.toISOString()}><text x={x + width * .3} y={bottom - barHeight - 7} textAnchor="middle" className="budget-chart-value">{money(bin.value)}</text><rect x={x} y={bottom - barHeight} width={width * .6} height={Math.max(0, barHeight)} rx="5" className="budget-chart-bar" /><text x={x + width * .3} y="198" textAnchor="middle" className="budget-chart-axis-label">{dateText}</text></g>; })}
   </svg> : <p className="app-data-empty">{t('noTransactions')}</p>;
 }
 
 export default function BudgetPage() {
   const { t, i18n } = useTranslation();
-  const [languageOpen, setLanguageOpen] = useState(false);
   const [period, setPeriod] = useState<'weekly' | 'monthly'>('weekly');
   const [section, setSection] = useState<'overview' | 'transactions' | 'settings'>('overview');
   const [monthOffset, setMonthOffset] = useState(0);
-  const [menu, setMenu] = useState<'notifications' | 'profile' | null>(null);
   const transactionData = useUserRecords<BudgetTransaction & Record<string, unknown>>('budgetTransactions');
   const settingsData = useUserRecords<Record<string, unknown>>('budgetSettings');
-  const notifications = useUserRecords<Record<string, unknown>>('notifications');
   const [savedLimit, setSavedLimit] = useState(0);
   const [savedLimits, setSavedLimits] = useState<Record<string, number>>({});
   const lang = i18n.resolvedLanguage?.startsWith('tr') ? 'tr' : 'en';
@@ -118,14 +113,8 @@ export default function BudgetPage() {
     setSavedLimits((settings?.categoryLimits as Record<string, number> | undefined) ?? {});
   }, [settingsData.records]);
 
-  return <AppLayout activePage="budget" mainClassName="budget-main"><div className="budget-page">
-    <header className="budget-topbar"><h1>{t('budgetPageTitle')}</h1><div className="budget-toolbar">
-      <div className="budget-language-wrap"><button className="budget-language-button" type="button" onClick={() => setLanguageOpen((open) => !open)} aria-expanded={languageOpen}><span>{lang === 'en' ? '🇬🇧' : '🇹🇷'}</span><span>{lang.toUpperCase()}</span><Icon name="chevron" /></button>{languageOpen && <div className="budget-language-menu"><button type="button" onClick={() => { changeAppLanguage('en'); setLanguageOpen(false); }}>🇬🇧 {t('english')}</button><button type="button" onClick={() => { changeAppLanguage('tr'); setLanguageOpen(false); }}>🇹🇷 {t('turkish')}</button></div>}</div>
-      <span className="budget-toolbar-separator" /><div className="budget-popover-wrap"><button className="budget-top-icon" type="button" aria-label={t('notifications')} onClick={() => setMenu(menu === 'notifications' ? null : 'notifications')}><Icon name="bell" />{notifications.records.some((item) => item.read !== true) && <i />}</button>{menu === 'notifications' && <div className="budget-popover"><strong>{t('notifications')}</strong>{notifications.records.length ? notifications.records.slice(0, 5).map((item) => <p key={item.id}>{String(item.message ?? item.title ?? '')}</p>) : <p>{t('noNotifications')}</p>}</div>}</div>
-      <div className="budget-popover-wrap"><button className="budget-profile" type="button" aria-label={t('profile')} onClick={() => setMenu(menu === 'profile' ? null : 'profile')}><span><Icon name="user" /></span><b>{auth?.currentUser?.displayName || auth?.currentUser?.email}</b><Icon name="chevron" /></button>{menu === 'profile' && <div className="budget-popover"><strong>{auth?.currentUser?.displayName || auth?.currentUser?.email}</strong><button type="button" onClick={async () => { const { logoutFromApp } = await import('../../services/auth_service'); await logoutFromApp(); window.location.assign('/login'); }}>{t('signOut')}</button></div>}</div>
-    </div></header>
-
-    <div className="budget-content">
+  return <AppLayout activePage="budget" pageTitle={t('budgetPageTitle')} mainClassName="budget-main"><div className="budget-page">
+<div className="budget-content">
       <div className="budget-subnav-row"><nav className="budget-subnav" aria-label={t('budgetPageTitle')}><button className={section === 'overview' ? 'is-active' : ''} type="button" onClick={() => setSection('overview')}><Icon name="chart" />{t('budgetOverview')}</button><button className={section === 'transactions' ? 'is-active' : ''} type="button" onClick={() => setSection('transactions')}><Icon name="list" />{t('transactions')}</button><button className={section === 'settings' ? 'is-active' : ''} type="button" onClick={() => setSection('settings')}><Icon name="target" />{t('budgetSettings')}</button></nav><div className="budget-subnav-actions"><div className="budget-month-selector"><button type="button" aria-label={t('previousMonth')} onClick={() => setMonthOffset((offset) => offset - 1)}>‹</button><span><Icon name="calendar" />{monthLabel}</span><button type="button" aria-label={t('nextMonth')} disabled={monthOffset >= 0} onClick={() => setMonthOffset((offset) => Math.min(0, offset + 1))}>›</button></div></div></div>
 
       {section === 'overview' && <>

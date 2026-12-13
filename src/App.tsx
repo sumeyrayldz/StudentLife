@@ -8,6 +8,10 @@ import OverviewPage from './pages/overview/overview_page';
 import BudgetPage from './pages/budget/budget_page';
 import NutritionPage from './pages/nutrition/nutrition_page';
 import StudyPlannerPage from './pages/study/studyPlanner_page';
+import TasksPage from './pages/study/tasks_page';
+import StudyOverviewPage from './pages/study/overview_page';
+import CoursesPage from './pages/study/courses_page';
+import StudyTimerPage from './pages/study/timer_page';
 import ReportsPage from './pages/reports/reports_page';
 
 function ProtectedApp({ children }: { children: ReactNode }) {
@@ -36,7 +40,11 @@ function App() {
   if (currentPath === '/overview') return <ProtectedApp><OverviewPage /></ProtectedApp>;
   if (currentPath === '/budget') return <ProtectedApp><BudgetPage /></ProtectedApp>;
   if (currentPath === '/nutrition') return <ProtectedApp><NutritionPage /></ProtectedApp>;
-  if (currentPath === '/study-planner') return <ProtectedApp><StudyPlannerPage /></ProtectedApp>;
+  if (currentPath === '/study-planner') return <ProtectedApp><StudyOverviewPage /></ProtectedApp>;
+  if (currentPath === '/study-planner/schedule') return <ProtectedApp><StudyPlannerPage /></ProtectedApp>;
+  if (currentPath === '/study-planner/tasks') return <ProtectedApp><TasksPage /></ProtectedApp>;
+  if (currentPath === '/study-planner/courses') return <ProtectedApp><CoursesPage /></ProtectedApp>;
+  if (currentPath === '/study-planner/timer') return <ProtectedApp><StudyTimerPage /></ProtectedApp>;
   if (currentPath === '/reports') return <ProtectedApp><ReportsPage /></ProtectedApp>;
   if (currentPath === '/login') return <LoginPage />;
   return <RegisterPage />;

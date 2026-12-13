@@ -1,24 +1,12 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+﻿import { useMemo, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { auth } from '../../firebase_auth';
-import { changeAppLanguage } from '../../i18n';
 import { updateUserRecord } from '../../services/firestore_service';
 import { useUserRecords } from '../../hooks/useUserRecords';
 import AppLayout from '../../components/AppLayout';
 import './overview-dashboard.css';
 
 type DataRecord = Record<string, unknown> & { id: string };
-type HeaderIconName = 'bell' | 'user' | 'chevron';
-
-function HeaderIcon({ name }: { name: HeaderIconName }) {
-  const paths = {
-    bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></>,
-    user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
-    chevron: <path d="m6 9 6 6 6-6" />,
-  };
-  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
-}
-
 function ProgressRing({ value, tone }: { value: number; tone: string }) {
   return <span className={`overview-progress-ring ${tone}`} style={{ '--progress': `${value}%` } as CSSProperties}><b>{value}%</b></span>;
 }
@@ -71,8 +59,6 @@ function formatDuration(minutes: number) {
 }
 
 export default function OverviewPage() {
-  const [languageOpen, setLanguageOpen] = useState(false);
-  const [menu, setMenu] = useState<'notifications' | 'profile' | null>(null);
   const [saveError, setSaveError] = useState(false);
   const { t, i18n } = useTranslation();
   const transactions = useUserRecords<DataRecord>('budgetTransactions');
@@ -81,7 +67,6 @@ export default function OverviewPage() {
   const sessions = useUserRecords<DataRecord>('studySessions');
   const tasksData = useUserRecords<DataRecord>('tasks');
   const goalsData = useUserRecords<DataRecord>('goals');
-  const notifications = useUserRecords<DataRecord>('notifications');
   const currentLanguage = i18n.resolvedLanguage?.startsWith('tr') ? 'tr' : 'en';
   const locale = currentLanguage === 'tr' ? 'tr-TR' : 'en-US';
   const now = new Date();
@@ -133,16 +118,9 @@ export default function OverviewPage() {
     }
   };
 
-  return <AppLayout activePage="overview" mainClassName="overview-main">
+  return <AppLayout activePage="overview" pageTitle={t('overviewPageTitle')} mainClassName="overview-main">
     <div className="overview-dashboard">
-      <header className="overview-topbar"><h1>{t('overview')}</h1><div className="overview-toolbar">
-        <div className="overview-language-wrap"><button className="overview-language-button" type="button" onClick={() => setLanguageOpen((open) => !open)} aria-expanded={languageOpen}><span>{currentLanguage === 'en' ? '🇬🇧' : '🇹🇷'}</span><span>{currentLanguage.toUpperCase()}</span><HeaderIcon name="chevron" /></button>{languageOpen && <div className="overview-language-menu" role="menu"><button type="button" role="menuitem" onClick={() => { changeAppLanguage('en'); setLanguageOpen(false); }}>🇬🇧 {t('english')}</button><button type="button" role="menuitem" onClick={() => { changeAppLanguage('tr'); setLanguageOpen(false); }}>🇹🇷 {t('turkish')}</button></div>}</div>
-        <span className="overview-toolbar-divider" />
-        <div className="overview-header-popover-wrap"><button className="overview-icon-button overview-notification-button" type="button" aria-label={t('notifications')} aria-expanded={menu === 'notifications'} onClick={() => setMenu(menu === 'notifications' ? null : 'notifications')}><HeaderIcon name="bell" />{notifications.records.some((item) => item.read !== true) && <span className="overview-notification-dot" />}</button>{menu === 'notifications' && <div className="overview-header-popover"><strong>{t('notifications')}</strong>{notifications.records.length ? notifications.records.slice(0, 5).map((item) => <p key={item.id}>{textValue(item, 'message', 'title')}</p>) : <p>{t('noNotifications')}</p>}</div>}</div>
-        <div className="overview-header-popover-wrap"><button className="overview-profile-button" type="button" aria-label={t('profile')} aria-expanded={menu === 'profile'} onClick={() => setMenu(menu === 'profile' ? null : 'profile')}><span className="overview-avatar"><HeaderIcon name="user" /></span><span>{userName}</span><HeaderIcon name="chevron" /></button>{menu === 'profile' && <div className="overview-header-popover"><strong>{userName}</strong><button type="button" onClick={async () => { try { const { logoutFromApp } = await import('../../services/auth_service'); await logoutFromApp(); window.location.assign('/login'); } catch { setMenu(null); } }}>{t('signOut')}</button></div>}</div>
-      </div></header>
-
-      <main className="overview-content">
+<div className="overview-content">
         <section className="overview-welcome-banner"><div className="overview-welcome-copy"><h2>{t('greeting')}{userName ? `, ${userName}` : ''}! <span>👋</span></h2><p>{t('overviewWelcomeMessage')}</p><i /><div className="overview-date-line"><span>▦</span>{today}</div></div><img src="/images/studentlife-login-illustration.png" alt="" /></section>
         {error && <p className="app-data-error" role="alert">{t(error)}</p>}{saveError && <p className="app-data-error" role="alert">{t('firestoreSaveError')}</p>}
         {loading ? <p className="app-data-empty" role="status">{t('authSubmitting')}</p> : <>
@@ -154,7 +132,7 @@ export default function OverviewPage() {
           </div>
 
           <div className="overview-feature-grid">
-            <section className="overview-panel"><PanelTitle icon="▦" title={t('upcomingTasks')} href="/study-planner" /><div className="overview-task-list">{todaysTasks.map((task) => { const title = textValue(task, 'title', 'name', 'description'); return <label className={`overview-task-row${task.completed === true ? ' is-complete' : ''}`} key={task.id}><span className="overview-list-icon">▤</span><span className="overview-task-copy"><b>{title}</b><small>{t('due')}: {dateLabel(task.dueDate ?? task.due)}</small></span>{task.category && <span className="overview-task-tag">{String(task.category)}</span>}<input type="checkbox" checked={task.completed === true} onChange={() => void handleTaskToggle(task)} aria-label={title} /></label>; })}{todaysTasks.length === 0 && <p className="app-data-empty">{t('noUpcomingTasks')}</p>}</div></section>
+            <section className="overview-panel"><PanelTitle icon="▦" title={t('upcomingTasks')} href="/study-planner" /><div className="overview-task-list">{todaysTasks.map((task) => { const title = textValue(task, 'title', 'name', 'description'); return <label className={`overview-task-row${task.completed === true ? ' is-complete' : ''}`} key={task.id}><span className="overview-list-icon">▤</span><span className="overview-task-copy"><b>{title}</b><small>{t('due')}: {dateLabel(task.dueDate ?? task.due)}</small></span>{task.category != null && <span className="overview-task-tag">{String(task.category)}</span>}<input type="checkbox" checked={task.completed === true} onChange={() => void handleTaskToggle(task)} aria-label={title} /></label>; })}{todaysTasks.length === 0 && <p className="app-data-empty">{t('noUpcomingTasks')}</p>}</div></section>
             <section className="overview-panel"><PanelTitle icon="▥" title={t('weeklyGoalProgress')} href="/reports" /><div className="overview-goal-list">{goalProgress.map(({ goal, percent }) => <div className="overview-goal-row" key={goal.id}><span className="overview-goal-icon">◎</span><b>{textValue(goal, 'title', 'name')}</b><span className="overview-goal-track"><i style={{ width: `${percent}%` }} /></span><strong>{percent}%</strong>{percent === 100 && <span className="overview-goal-check">✓</span>}</div>)}{goalProgress.length === 0 && <p className="app-data-empty">{t('noGoals')}</p>}</div></section>
           </div>
 
@@ -164,7 +142,7 @@ export default function OverviewPage() {
             <section className="overview-panel"><PanelTitle icon="▷" title={t('todaysStudySessions')} href="/study-planner" /><div className="overview-activity-list">{recentSessions.map((item) => <div key={item.id}><span className="overview-list-icon book">◫</span><p><b>{textValue(item, 'subject', 'course', 'title', 'name')}</b><small>{textValue(item, 'startTime')}{item.endTime ? ` – ${String(item.endTime)}` : ''}</small></p><strong>{formatDuration(minutesFor(item))}</strong></div>)}{recentSessions.length === 0 && <p className="app-data-empty">{t('noStudySessions')}</p>}</div></section>
           </div>
         </>}
-      </main>
+      </div>
     </div>
   </AppLayout>;
 }

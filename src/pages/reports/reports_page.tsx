@@ -33,8 +33,8 @@ export default function ReportsPage() {
   const locale = i18n.resolvedLanguage?.startsWith('tr') ? 'tr-TR' : 'en-US';
   const money = new Intl.NumberFormat(locale, { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 });
 
-  return <AppLayout activePage="reports"><div className="data-page">
-    <div className="data-page-heading"><h1>{t('reportsPageTitle')}</h1><span>{new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date())}</span></div>
+  return <AppLayout activePage="reports" pageTitle={t('reportsPageTitle')}><div className="data-page">
+    <div className="data-page-heading"><span>{new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date())}</span></div>
     {error && <p className="data-page-error" role="alert">{t(error)}</p>}
     {loading ? <p className="data-page-empty" role="status">{t('authSubmitting')}</p> : <div className="data-page-grid">
       <section className="data-page-card data-page-stat"><span>{t('totalExpenses')}</span><strong>{money.format(expenses)}</strong><small>{t('monthlyReport')}</small></section>

@@ -1,0 +1,4 @@
+.study-tabs { display: flex; gap: 7px; overflow-x: auto; border-bottom: 1px solid #dfdcef; }
+.study-tabs a { display: inline-flex; min-width: max-content; align-items: center; gap: 9px; padding: 12px 15px; border-bottom: 3px solid transparent; border-radius: 11px 11px 0 0; color: #514d6e; font-size: .9rem; font-weight: 650; text-decoration: none; }
+.study-tabs a.is-active, .study-tabs a:hover { border-bottom-color: #7747d3; background: #eee8ff; color: #6335c4; }
+@media (max-width: 760px) { .study-tabs a { padding: 11px 12px; font-size: .82rem; } }

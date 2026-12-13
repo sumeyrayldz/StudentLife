@@ -11,6 +11,26 @@
 .app-nav-divider { height: 1px; margin: 16px 16px 14px; background: #ffffff48; }
 .app-placeholder-item { cursor: default; }
 .app-main { width: calc(100% - 252px); min-height: 100vh; margin-left: 252px; padding: 36px; }
+.app-topbar { position: sticky; z-index: 15; top: 0; display: flex; min-height: 68px; align-items: center; justify-content: space-between; gap: 18px; margin: -36px -36px 22px; border-bottom: 1px solid #e8e9f1; padding: 0 28px; background: #fff; color: #171c45; }
+.app-topbar h1 { margin: 0; font-size: 1.45rem; letter-spacing: -.035em; }
+.app-topbar-actions { display: flex; align-items: center; gap: 14px; }
+.app-topbar-wrap { position: relative; }
+.app-language-button, .app-topbar-icon-button, .app-profile-button { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: #171c45; cursor: pointer; font: inherit; }
+.app-language-button { min-height: 40px; gap: 8px; border: 1px solid #e3e4ed; border-radius: 24px; padding: 0 12px; font-weight: 650; }
+.app-language-button svg, .app-profile-button > svg { width: 15px; height: 15px; }
+.app-topbar-divider { width: 1px; height: 28px; background: #e5e5ee; }
+.app-topbar-icon-button { position: relative; width: 42px; height: 42px; }
+.app-topbar-icon-button svg { width: 23px; height: 23px; }
+.app-topbar-icon-button i { position: absolute; top: 7px; right: 7px; width: 9px; height: 9px; border: 1px solid white; border-radius: 50%; background: #ed5660; }
+.app-profile-button { gap: 8px; font-weight: 600; }
+.app-avatar { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: #efedff; color: #5f52bd; }
+.app-avatar svg { width: 24px; height: 24px; }
+.app-topbar-popover { position: absolute; z-index: 25; top: calc(100% + 10px); right: 0; display: grid; min-width: 190px; gap: 6px; border: 1px solid #e3e4ee; border-radius: 12px; padding: 12px; background: #fff; box-shadow: 0 12px 30px #15183b18; color: #252b49; }
+.app-topbar-popover p { margin: 5px 0 0; color: #626a84; font-size: .85rem; }
+.app-topbar-popover button { min-height: 36px; border: 0; border-radius: 8px; padding: 0 8px; background: transparent; color: #5036bd; cursor: pointer; font: inherit; text-align: left; }
+.app-topbar-popover button:hover { background: #f4f3fc; }
+.app-language-menu { width: 160px; }
+.app-main.overview-main > .app-topbar, .app-main.budget-main > .app-topbar { margin: 0; }
 .app-page-title { margin: 0; color: #171c45; font-size: clamp(1.6rem, 2.4vw, 2.2rem); letter-spacing: -0.035em; }
 .app-mobile-header, .app-menu-toggle { display: none; }
 @media (max-width: 760px) {
@@ -26,4 +46,12 @@
   .app-desktop-brand { display: none; }
   .app-navigation { margin-top: 4px; }
   .app-main { width: 100%; min-height: calc(100vh - 64px); margin-left: 0; padding: 26px 20px; }
+  .app-topbar { min-height: 62px; margin: -26px -20px 18px; padding: 0 15px; }
+  .app-topbar h1 { font-size: 1.2rem; }
+  .app-topbar-actions { gap: 7px; }
+  .app-language-button { min-height: 36px; gap: 5px; padding: 0 8px; }
+  .app-profile-button { gap: 5px; }
+  .app-avatar { width: 35px; height: 35px; }
+  .app-main.overview-main > .app-topbar, .app-main.budget-main > .app-topbar { margin: 0; }
 }
+@media (max-width: 480px) { .app-profile-name, .app-profile-button > svg { display: none; } .app-topbar-actions { gap: 4px; } }

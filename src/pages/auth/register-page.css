@@ -25,7 +25,10 @@
 .register-field input::placeholder { color: #858ca2; }
 .register-field input:focus { border-color: #8065d5; box-shadow: 0 0 0 3px #8065d51c; }
 .register-field-icon { position: absolute; z-index: 1; left: 15px; width: 24px; height: 24px; color: #7d859e; pointer-events: none; }
-.register-password-toggle { position: absolute; right: 12px; border: 0; padding: 5px; background: transparent; color: #777e99; cursor: pointer; font: inherit; font-size: 0.78rem; font-weight: 650; }
+.register-password-toggle { position: absolute; right: 10px; display: grid; width: 32px; height: 32px; place-items: center; border: 0; border-radius: 8px; padding: 5px; background: transparent; color: #777e99; cursor: pointer; }
+.register-password-toggle svg { width: 20px; height: 20px; }
+.register-password-toggle:hover { background: #f2f0fb; color: #5642bd; }
+.register-password-toggle:focus-visible { outline: 2px solid #8065d5; outline-offset: 1px; }
 .register-submit { min-height: 54px; margin-top: 9px; border: 0; border-radius: 12px; background: linear-gradient(100deg, #5741bd, #6946c8); color: #fff; cursor: pointer; font: inherit; font-size: 1.05rem; font-weight: 700; }
 .register-submit:hover { background: #5138b8; }
 .register-submit:disabled, .login-submit:disabled { cursor: wait; opacity: .72; }

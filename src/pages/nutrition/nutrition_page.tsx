@@ -53,8 +53,8 @@ export default function NutritionPage() {
     try { await deleteUserRecord('weightEntries', id); } catch { setError('firestoreSaveError'); }
   };
 
-  return <AppLayout activePage="nutrition"><div className="data-page">
-    <div className="data-page-heading"><h1>{t('nutritionPageTitle')}</h1><span>{new Intl.DateTimeFormat(locale, { dateStyle: 'full' }).format(new Date())}</span></div>
+  return <AppLayout activePage="nutrition" pageTitle={t('nutritionPageTitle')}><div className="data-page">
+    <div className="data-page-heading"><span>{new Intl.DateTimeFormat(locale, { dateStyle: 'full' }).format(new Date())}</span></div>
     {(meals.error || weights.error || error) && <p className="data-page-error" role="alert">{t(error || meals.error || weights.error)}</p>}
     <div className="data-page-grid">
       <section className="data-page-card data-page-stat"><span>{t('dailyCalories')}</span><strong>{totalCalories} kcal</strong><small>{t('todaysMealsCount', { count: dayMeals.length })}</small></section>

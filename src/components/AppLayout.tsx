@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { auth } from '../firebase_auth';
+import { changeAppLanguage } from '../i18n';
+import { useUserRecords } from '../hooks/useUserRecords';
 import './app-layout.css';
 
 type PageKey = 'overview' | 'budget' | 'nutrition' | 'study' | 'reports';
@@ -26,9 +29,26 @@ function NavigationIcon({ name }: { name: IconName }) {
   return <svg aria-hidden="true" className="app-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{drawings[name]}</svg>;
 }
 
-export default function AppLayout({ activePage, children, mainClassName = '' }: { activePage: PageKey; children?: ReactNode; mainClassName?: string }) {
+type HeaderIconName = 'bell' | 'user' | 'chevron';
+function HeaderIcon({ name }: { name: HeaderIconName }) {
+  const paths = {
+    bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></>,
+    user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+    chevron: <path d="m6 9 6 6 6-6" />,
+  };
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
+}
+
+function notificationText(record: Record<string, unknown>) { return typeof record.message === 'string' ? record.message : typeof record.title === 'string' ? record.title : ''; }
+
+export default function AppLayout({ activePage, pageTitle, children, mainClassName = '' }: { activePage: PageKey; pageTitle: string; children?: ReactNode; mainClassName?: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const { t } = useTranslation();
+  const [languageOpen, setLanguageOpen] = useState(false);
+  const [headerMenu, setHeaderMenu] = useState<'notifications' | 'profile' | null>(null);
+  const { t, i18n } = useTranslation();
+  const notifications = useUserRecords<Record<string, unknown>>('notifications');
+  const currentLanguage = i18n.resolvedLanguage?.startsWith('tr') ? 'tr' : 'en';
+  const userName = auth?.currentUser?.displayName || auth?.currentUser?.email || '';
 
   return (
     <div className="app-layout">
@@ -60,7 +80,18 @@ export default function AppLayout({ activePage, children, mainClassName = '' }: 
         </button>
       </aside>
 
-      <main className={`app-main ${mainClassName}`.trim()}>{children}</main>
+      <main className={`app-main ${mainClassName}`.trim()}>
+        <header className="app-topbar">
+          <h1>{pageTitle}</h1>
+          <div className="app-topbar-actions">
+            <div className="app-topbar-wrap"><button className="app-language-button" type="button" onClick={() => setLanguageOpen((open) => !open)} aria-expanded={languageOpen}><span>{currentLanguage === 'en' ? '🇬🇧' : '🇹🇷'}</span><span>{currentLanguage.toUpperCase()}</span><HeaderIcon name="chevron" /></button>{languageOpen && <div className="app-topbar-popover app-language-menu" role="menu"><button type="button" role="menuitem" onClick={() => { changeAppLanguage('en'); setLanguageOpen(false); }}>🇬🇧 {t('english')}</button><button type="button" role="menuitem" onClick={() => { changeAppLanguage('tr'); setLanguageOpen(false); }}>🇹🇷 {t('turkish')}</button></div>}</div>
+            <span className="app-topbar-divider" />
+            <div className="app-topbar-wrap"><button className="app-topbar-icon-button" type="button" aria-label={t('notifications')} aria-expanded={headerMenu === 'notifications'} onClick={() => setHeaderMenu(headerMenu === 'notifications' ? null : 'notifications')}><HeaderIcon name="bell" />{notifications.records.some((item) => item.read !== true) && <i />}</button>{headerMenu === 'notifications' && <div className="app-topbar-popover"><strong>{t('notifications')}</strong>{notifications.records.length ? notifications.records.slice(0, 5).map((item) => <p key={item.id}>{notificationText(item)}</p>) : <p>{t('noNotifications')}</p>}</div>}</div>
+            <div className="app-topbar-wrap"><button className="app-profile-button" type="button" aria-label={t('profile')} aria-expanded={headerMenu === 'profile'} onClick={() => setHeaderMenu(headerMenu === 'profile' ? null : 'profile')}><span className="app-avatar"><HeaderIcon name="user" /></span><span className="app-profile-name">{userName}</span><HeaderIcon name="chevron" /></button>{headerMenu === 'profile' && <div className="app-topbar-popover"><strong>{userName}</strong><button type="button" onClick={async () => { try { const { logoutFromApp } = await import('../services/auth_service'); await logoutFromApp(); window.location.assign('/login'); } catch { setHeaderMenu(null); } }}>{t('signOut')}</button></div>}</div>
+          </div>
+        </header>
+        {children}
+      </main>
     </div>
   );
 }
