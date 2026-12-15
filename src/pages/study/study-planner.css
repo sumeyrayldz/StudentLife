@@ -27,6 +27,9 @@
 .study-inline-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 9px; margin: 0 0 14px; padding: 12px; border-radius: 12px; background: #f8f6ff; }
 .study-inline-form label { display: grid; min-width: 0; gap: 5px; color: #55516f; font-size: .75rem; font-weight: 600; }
 .study-inline-form input, .study-inline-form select, .study-task-form input { width: 100%; min-width: 0; height: 36px; border: 1px solid #ddd9eb; border-radius: 8px; padding: 0 8px; background: #fff; color: #242143; font: inherit; font-size: .82rem; }
+.study-session-color-field > span { display: flex; min-width: 0; height: 36px; align-items: center; gap: 7px; }
+.study-inline-form .study-session-color-field input[type="color"] { width: 42px; height: 36px; flex: 0 0 42px; padding: 3px; cursor: pointer; }
+.study-session-color-field small { color: #77758e; font-size: .7rem; }
 .study-calendar-scroll { overflow-x: auto; }
 .study-calendar { position: relative; display: grid; min-width: 680px; grid-template-columns: 58px repeat(7, minmax(70px, 1fr)); grid-template-rows: 38px; grid-auto-rows: minmax(41px, max-content); overflow: hidden; border: 1px solid #e2def0; border-radius: 12px; background: #fff; }
 .study-calendar-day { z-index: 1; display: flex; align-items: center; justify-content: center; gap: 5px; border-right: 1px solid #e2def0; border-bottom: 1px solid #e2def0; background: #faf9fe; color: #454263; font-size: .8rem; }
@@ -35,11 +38,30 @@
 .study-calendar-row { display: contents; }
 .study-calendar-time { z-index: 1; display: flex; align-items: flex-start; justify-content: center; border-right: 1px solid #e2def0; border-bottom: 1px solid #e9e6f1; padding-top: 5px; background: #fcfbfe; color: #77738f; font-size: .68rem; }
 .study-calendar-cell { border-right: 1px solid #e7e3f0; border-bottom: 1px solid #e7e3f0; }
-.study-session-block { z-index: 2; position: relative; display: flex; min-width: 0; min-height: 35px; flex-direction: column; align-self: stretch; gap: 4px; overflow: visible; margin: 3px; border: 1px solid #d8c8ff; border-radius: 9px; padding: 7px; background: #f0eaff; color: #4b2e9c; font-size: .75rem; }
+.study-session-block { z-index: 2; position: relative; display: flex; min-width: 0; min-height: 35px; flex-direction: column; align-self: stretch; gap: 4px; overflow: visible; margin: 3px; border: 1px solid var(--session-color, #d8c8ff); border-radius: 9px; padding: 7px; background: var(--session-tint, #f0eaff); color: #4b2e9c; font-size: .75rem; cursor: grab; }
+.study-session-block.is-dragging { opacity: .18; }
 .study-session-block strong { padding-right: 12px; overflow-wrap: anywhere; line-height: 1.3; }
 .study-session-block small { overflow-wrap: anywhere; color: #6247a5; font-size: .68rem; line-height: 1.3; }
-.study-session-block button { position: absolute; top: 3px; right: 4px; width: 20px; height: 20px; border: 0; border-radius: 6px; background: #ffffffad; color: #5835a5; cursor: pointer; opacity: 0; }
-.study-session-block:hover button, .study-session-block button:focus-visible { opacity: 1; }
+.study-session-content { position: relative; z-index: 2; display: grid; gap: 4px; pointer-events: none; }
+.study-session-content strong, .study-session-content small { display: block; }
+.study-session-drag-layer { position: absolute; z-index: 1; inset: 0; cursor: grab; }
+.study-session-drag-layer:active { cursor: grabbing; }
+.study-session-drag-preview { position: fixed; z-index: 10000; display: flex; flex-direction: column; gap: 4px; overflow: hidden; border: 2px solid var(--session-color, #8b5cf6); border-radius: 9px; padding: 7px; background: var(--session-tint, #f0eaff); box-shadow: 0 12px 30px #22104c38; color: #4b2e9c; font-size: .75rem; pointer-events: none; }
+.study-session-drag-preview strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.study-session-drag-preview small { color: #6247a5; }
+.study-session-block.is-complete { border-color: #39a979; background: #e7f8ef; color: #176b48; }
+.study-session-block.is-complete strong { text-decoration: line-through; }
+.study-session-block.is-complete small { color: #34785a; }
+.study-session-block button { z-index: 3; border: 0; border-radius: 6px; cursor: pointer; font: inherit; }
+.study-session-complete { position: relative; align-self: flex-start; padding: 3px 6px; background: #ffffffb8; color: #6841bd; font-size: .64rem !important; }
+.study-session-block.is-complete .study-session-complete { background: #c9f0dc; color: #176b48; }
+.study-session-edit { position: absolute; top: 3px; right: 28px; width: 20px; height: 20px; background: #ffffffad; color: #5835a5; opacity: 0; }
+.study-session-delete { position: absolute; top: 3px; right: 4px; width: 20px; height: 20px; background: #ffffffad; color: #5835a5; opacity: 0; }
+.study-session-block:hover .study-session-edit, .study-session-edit:focus-visible, .study-session-block:hover .study-session-delete, .study-session-delete:focus-visible { opacity: 1; }
+.study-edit-session-form { position: relative; }
+.study-edit-session-form > strong { grid-column: 1 / -1; color: #39355e; }
+.study-edit-session-actions { display: flex; align-items: center; gap: 8px; }
+.study-edit-session-actions > button:last-child { min-height: 36px; border: 1px solid #ddd9eb; border-radius: 8px; padding: 0 12px; background: #fff; color: #514d69; cursor: pointer; }
 .study-calendar-empty { margin: 12px 2px 0; color: #77758e; font-size: .84rem; text-align: center; }
 .study-side-column { display: grid; gap: 16px; }
 .study-tasks-card .study-card-heading { margin-bottom: 12px; }

@@ -11,9 +11,11 @@
   "dependencies": {
     "firebase": "^13.5.0",
     "i18next": "^27.2.12",
+    "konva": "^10.14.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-i18next": "^18.0.3"
+    "react-i18next": "^18.0.3",
+    "react-konva": "^19.3.2"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
