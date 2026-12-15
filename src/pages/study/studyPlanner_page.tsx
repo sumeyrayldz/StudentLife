@@ -17,8 +17,9 @@ const formatTime = (value: number) => `${String(Math.floor(value / 60)).padStart
 
 type DragPreview = { x: number; y: number; width: number; height: number; id: string; title: string; startTime: string; endTime: string; color: string };
 
-function SessionDragLayer({ onDrop, onPreview }: { onDrop: (deltaX: number, deltaY: number) => void; onPreview: (point: { x: number; y: number; width: number; height: number } | null) => void }) {
+function SessionDragLayer({ onDrop, onPreview }: { onDrop: (left: number, top: number) => void; onPreview: (point: { x: number; y: number; width: number; height: number } | null) => void }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const grabOffset = useRef({ x: 0, y: 0 });
   const [size, setSize] = useState({ width: 0, height: 0 });
   useEffect(() => {
     const wrapper = wrapperRef.current;
@@ -30,9 +31,13 @@ function SessionDragLayer({ onDrop, onPreview }: { onDrop: (deltaX: number, delt
   return <div ref={wrapperRef} className="study-session-drag-layer" aria-hidden="true">
     {size.width > 0 && size.height > 0 && <Stage width={size.width} height={size.height}>
       <Layer>
-        <Group draggable onDragStart={(event) => onPreview({ x: event.evt.clientX, y: event.evt.clientY, ...size })} onDragMove={(event) => onPreview({ x: event.evt.clientX, y: event.evt.clientY, ...size })} onDragEnd={(event) => {
+        <Group draggable onDragStart={(event) => {
+          const rect = wrapperRef.current?.getBoundingClientRect();
+          if (rect) grabOffset.current = { x: event.evt.clientX - rect.left, y: event.evt.clientY - rect.top };
+          onPreview({ x: event.evt.clientX - grabOffset.current.x, y: event.evt.clientY - grabOffset.current.y, ...size });
+        }} onDragMove={(event) => onPreview({ x: event.evt.clientX - grabOffset.current.x, y: event.evt.clientY - grabOffset.current.y, ...size })} onDragEnd={(event) => {
           const node = event.target;
-          onDrop(node.x(), node.y());
+          onDrop(event.evt.clientX - grabOffset.current.x, event.evt.clientY - grabOffset.current.y);
           onPreview(null);
           node.position({ x: 0, y: 0 });
         }}>
@@ -46,10 +51,8 @@ function SessionDragLayer({ onDrop, onPreview }: { onDrop: (deltaX: number, delt
 export default function StudyPlannerPage() {
   const { t, i18n } = useTranslation();
   const sessions = useUserRecords<StudyRecord>('studySessions');
-  const tasks = useUserRecords<StudyRecord>('tasks');
   const [weekOffset, setWeekOffset] = useState(0);
   const [sessionFormOpen, setSessionFormOpen] = useState(false);
-  const [taskFormOpen, setTaskFormOpen] = useState(false);
   const [subject, setSubject] = useState('');
   const [sessionDate, setSessionDate] = useState(dateValue(today()));
   const [startTime, setStartTime] = useState('09:00');
@@ -61,8 +64,6 @@ export default function StudyPlannerPage() {
   const [editStartTime, setEditStartTime] = useState('');
   const [editEndTime, setEditEndTime] = useState('');
   const [editColor, setEditColor] = useState('#8b5cf6');
-  const [taskTitle, setTaskTitle] = useState('');
-  const [dueDate, setDueDate] = useState(dateValue(today()));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [dragPreview, setDragPreview] = useState<DragPreview | null>(null);
@@ -73,12 +74,26 @@ export default function StudyPlannerPage() {
   const weekKeys = weekDays.map(dateValue);
   const visibleSessions = sessions.records.filter((record) => weekKeys.includes(String(record.date ?? '')));
   const timedSessions = visibleSessions.filter((record) => record.startTime && record.endTime && minutes(record.endTime) > minutes(record.startTime));
+  const planBySubject = new Map<string, { subject: string; plannedMinutes: number; completedMinutes: number }>();
+  timedSessions.forEach((session) => {
+    const subjectName = String(session.subject || session.title || '').trim();
+    const duration = sessionDuration(session);
+    if (!subjectName || duration <= 0) return;
+    const key = subjectName.toLocaleLowerCase(locale);
+    const entry = planBySubject.get(key) ?? { subject: subjectName, plannedMinutes: 0, completedMinutes: 0 };
+    entry.plannedMinutes += duration;
+    if (session.completed === true) entry.completedMinutes += duration;
+    planBySubject.set(key, entry);
+  });
+  const studyPlan = Array.from(planBySubject.values());
+  const weeklyPlannedMinutes = studyPlan.reduce((sum, entry) => sum + entry.plannedMinutes, 0);
+  const weeklyCompletedMinutes = studyPlan.reduce((sum, entry) => sum + entry.completedMinutes, 0);
+  const isTurkish = i18n.resolvedLanguage?.startsWith('tr') ?? false;
+  const formatHours = (value: number) => `${String(Number((value / 60).toFixed(2)))} ${isTurkish ? 'saat' : 'h'}`;
   const firstHour = timedSessions.length ? Math.min(...timedSessions.map((record) => Math.floor(minutes(record.startTime) / 60))) : 0;
   const lastHour = timedSessions.length ? Math.max(...timedSessions.map((record) => Math.ceil(minutes(record.endTime) / 60) - 1)) : -1;
   const calendarHours = timedSessions.length ? Array.from({ length: lastHour - firstHour + 1 }, (_, index) => firstHour + index) : [];
-  const visibleTasks = tasks.records.filter((record) => !record.dueDate || weekKeys.includes(String(record.dueDate)) || String(record.dueDate) < weekKeys[0]).sort((a, b) => String(a.dueDate ?? '').localeCompare(String(b.dueDate ?? '')));
   const totalMinutes = visibleSessions.reduce((sum, item) => sum + sessionDuration(item), 0);
-  const completedCount = visibleTasks.filter((item) => item.completed === true).length;
   const weekLabel = `${new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(weekDays[0])} – ${new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(weekDays[6])}`;
   const dayLabels = i18n.resolvedLanguage?.startsWith('tr') ? ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -110,13 +125,13 @@ export default function StudyPlannerPage() {
       setEditingSession(null);
     } catch { setError('firestoreSaveError'); } finally { setSaving(false); }
   };
-  const moveSession = async (session: StudyRecord, deltaX: number, deltaY: number) => {
+  const moveSession = async (session: StudyRecord, dropLeft: number, dropTop: number) => {
     const calendar = calendarRef.current;
     if (!calendar || !session.startTime || !session.endTime) return;
-    const original = calendar.querySelector<HTMLElement>(`[data-session-id="${session.id}"]`)?.getBoundingClientRect();
-    if (!original) return;
-    const dropX = original.left + deltaX + original.width / 2;
-    const dropY = original.top + deltaY + 3;
+    const block = calendar.querySelector<HTMLElement>(`[data-session-id="${session.id}"]`);
+    if (!block) return;
+    const dropX = dropLeft + block.getBoundingClientRect().width / 2;
+    const dropY = dropTop;
     const targetCell = Array.from(calendar.querySelectorAll<HTMLElement>('.study-calendar-cell[data-hour]')).find((cell) => {
       const rect = cell.getBoundingClientRect();
       return dropX >= rect.left && dropX < rect.right && dropY >= rect.top && dropY < rect.bottom;
@@ -138,22 +153,15 @@ export default function StudyPlannerPage() {
     try { await updateUserRecord('studySessions', session.id, { date, startTime: newStart, endTime: newEnd, durationMinutes: duration }); }
     catch { setError('firestoreSaveError'); }
   };
-  const addTask = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setError(''); setSaving(true);
-    try { await createUserRecord('tasks', { title: taskTitle.trim(), dueDate, category: 'homework', completed: false }); setTaskTitle(''); setTaskFormOpen(false); }
-    catch { setError('firestoreSaveError'); } finally { setSaving(false); }
-  };
-  const toggleTask = async (task: StudyRecord) => { try { await updateUserRecord('tasks', task.id, { completed: task.completed !== true }); } catch { setError('firestoreSaveError'); } };
   const toggleSession = async (session: StudyRecord) => { try { await updateUserRecord('studySessions', session.id, { completed: session.completed !== true }); } catch { setError('firestoreSaveError'); } };
-  const remove = async (collection: 'tasks' | 'studySessions', id: string) => { try { await deleteUserRecord(collection, id); } catch { setError('firestoreSaveError'); } };
+  const remove = async (collection: 'studySessions', id: string) => { try { await deleteUserRecord(collection, id); } catch { setError('firestoreSaveError'); } };
 
   return <AppLayout activePage="study" pageTitle={t('studyPageTitle')}><div className="study-planner-page">
     <header className="study-planner-heading"><div><p>{i18n.resolvedLanguage?.startsWith('tr') ? 'Haftanı planla, ilerlemeni takip et.' : 'Plan your week and keep track of your progress.'}</p></div></header>
     <StudyTabs active="schedule" />
-    {(sessions.error || tasks.error || error) && <p className="study-planner-error" role="alert">{error === 'sessionTimeConflict' ? (i18n.resolvedLanguage?.startsWith('tr') ? 'Bu gün ve saat aralığında başka bir ders bulunuyor. Lütfen çakışmayan bir saat seçin.' : 'Another session already exists during this time on this day. Choose a time that does not overlap.') : t(error || sessions.error || tasks.error)}</p>}
+    {(sessions.error || error) && <p className="study-planner-error" role="alert">{error === 'sessionTimeConflict' ? (i18n.resolvedLanguage?.startsWith('tr') ? 'Bu gün ve saat aralığında başka bir ders bulunuyor. Lütfen çakışmayan bir saat seçin.' : 'Another session already exists during this time on this day. Choose a time that does not overlap.') : t(error || sessions.error)}</p>}
     <div className="study-stat-grid">
       <section className="study-stat-card"><span className="study-stat-icon">◷</span><div><small>{t('studyTimeTotal')}</small><strong>{Math.floor(totalMinutes / 60)} h {String(totalMinutes % 60).padStart(2, '0')} m</strong></div></section>
-      <section className="study-stat-card"><span className="study-stat-icon">✓</span><div><small>{t('tasksCompleted')}</small><strong>{completedCount} / {visibleTasks.length}</strong></div></section>
       <section className="study-stat-card"><span className="study-stat-icon">▦</span><div><small>{i18n.resolvedLanguage?.startsWith('tr') ? 'Planlanan oturum' : 'Planned sessions'}</small><strong>{visibleSessions.length}</strong></div></section>
     </div>
     <div className="study-planner-columns">
@@ -165,18 +173,33 @@ export default function StudyPlannerPage() {
         <div className="study-calendar-scroll"><div ref={calendarRef} className="study-calendar" role="grid" aria-label={i18n.resolvedLanguage?.startsWith('tr') ? 'Haftalık çalışma çizelgesi' : 'Weekly study schedule'}>
           <div className="study-calendar-day study-calendar-time-head" style={{ gridColumn: 1, gridRow: 1 }}>{i18n.resolvedLanguage?.startsWith('tr') ? 'Saat' : 'Time'}</div>{weekDays.map((day, index) => <div className="study-calendar-day" key={weekKeys[index]} style={{ gridColumn: index + 2, gridRow: 1 }}><strong>{dayLabels[index]}</strong><small>{day.getDate()}</small></div>)}
           {calendarHours.map((hour, hourIndex) => <div className="study-calendar-row" key={hour}><div className="study-calendar-time" style={{ gridColumn: 1, gridRow: hourIndex + 2 }}>{String(hour).padStart(2, '0')}:00</div>{weekDays.map((_, dayIndex) => <div className="study-calendar-cell" data-hour={hour} data-day-index={dayIndex} key={`${hour}-${dayIndex}`} style={{ gridColumn: dayIndex + 2, gridRow: hourIndex + 2 }} />)}</div>)}
-          {timedSessions.map((session) => { const dayIndex = weekKeys.indexOf(String(session.date)); const startMinute = minutes(session.startTime); const endMinute = minutes(session.endTime); const startHour = Math.floor(startMinute / 60); const span = Math.max(1, Math.ceil(endMinute / 60) - startHour); if (dayIndex < 0) return null; const color = /^#[0-9a-f]{6}$/i.test(String(session.color ?? '')) ? String(session.color) : '#8b5cf6'; return <article data-session-id={session.id} className={`study-session-block${session.completed ? ' is-complete' : ''}${dragPreview?.id === session.id ? ' is-dragging' : ''}`} key={session.id} style={{ gridColumn: dayIndex + 2, gridRow: `${startHour - firstHour + 2} / span ${span}`, '--session-color': color, '--session-tint': `${color}22` } as CSSProperties}><SessionDragLayer onDrop={(deltaX, deltaY) => void moveSession(session, deltaX, deltaY)} onPreview={(point) => setDragPreview(point ? { ...point, id: session.id, title: String(session.subject || session.title || ""), startTime: String(session.startTime || ""), endTime: String(session.endTime || ""), color } : null)} /><div className="study-session-content"><strong>{session.subject || session.title}</strong><small>{session.startTime} – {session.endTime}</small></div><button className="study-session-edit" type="button" onClick={() => beginEditSession(session)} aria-label={`${i18n.resolvedLanguage?.startsWith('tr') ? 'Düzenle' : 'Edit'} ${session.subject || session.title}`}>✎</button><button className="study-session-complete" type="button" aria-pressed={session.completed === true} onClick={() => void toggleSession(session)}>{session.completed ? (i18n.resolvedLanguage?.startsWith('tr') ? '✓ Tamamlandı' : '✓ Done') : (i18n.resolvedLanguage?.startsWith('tr') ? 'Tamamlandı' : 'Done')}</button><button className="study-session-delete" type="button" onClick={() => void remove('studySessions', session.id)} aria-label={`${t('delete')} ${session.subject || session.title}`}>×</button></article>; })}
+          {timedSessions.map((session) => { const dayIndex = weekKeys.indexOf(String(session.date)); const startMinute = minutes(session.startTime); const endMinute = minutes(session.endTime); const startHour = Math.floor(startMinute / 60); const span = Math.max(1, Math.ceil(endMinute / 60) - startHour); if (dayIndex < 0) return null; const color = /^#[0-9a-f]{6}$/i.test(String(session.color ?? '')) ? String(session.color) : '#8b5cf6'; return <article data-session-id={session.id} className={`study-session-block${session.completed ? ' is-complete' : ''}${dragPreview?.id === session.id ? ' is-dragging' : ''}`} key={session.id} style={{ gridColumn: dayIndex + 2, gridRow: `${startHour - firstHour + 2} / span ${span}`, '--session-color': color, '--session-tint': `${color}22` } as CSSProperties}><SessionDragLayer onDrop={(left, top) => void moveSession(session, left, top)} onPreview={(point) => setDragPreview(point ? { ...point, id: session.id, title: String(session.subject || session.title || ""), startTime: String(session.startTime || ""), endTime: String(session.endTime || ""), color } : null)} /><div className="study-session-content"><strong>{session.subject || session.title}</strong><small>{session.startTime} – {session.endTime}</small></div><button className="study-session-edit" type="button" onClick={() => beginEditSession(session)} aria-label={`${i18n.resolvedLanguage?.startsWith('tr') ? 'Düzenle' : 'Edit'} ${session.subject || session.title}`}>✎</button><button className="study-session-complete" type="button" aria-pressed={session.completed === true} onClick={() => void toggleSession(session)}>{session.completed ? (i18n.resolvedLanguage?.startsWith('tr') ? '✓ Tamamlandı' : '✓ Done') : (i18n.resolvedLanguage?.startsWith('tr') ? 'Tamamlandı' : 'Done')}</button><button className="study-session-delete" type="button" onClick={() => void remove('studySessions', session.id)} aria-label={`${t('delete')} ${session.subject || session.title}`}>×</button></article>; })}
         </div></div>
         {!sessions.loading && visibleSessions.length === 0 && <p className="study-calendar-empty">{i18n.resolvedLanguage?.startsWith('tr') ? 'Bu hafta henüz çalışma oturumu yok. İlk oturumunu ekleyerek çizelgeni oluştur.' : 'No study sessions this week yet. Add one to start your schedule.'}</p>}
       </section>
       <aside className="study-side-column">
-        <section className="study-tasks-card"><div className="study-card-heading"><div><h2>{i18n.resolvedLanguage?.startsWith('tr') ? 'Bu Haftanın Görevleri' : 'This Week’s Tasks'}</h2><p>{completedCount} / {visibleTasks.length} {t('tasksCompleted').toLocaleLowerCase(locale)}</p></div><a href="/study-planner/tasks">{i18n.resolvedLanguage?.startsWith('tr') ? 'Tümü →' : 'View all →'}</a></div>
-          {tasks.loading ? <p className="study-task-empty">{t('authSubmitting')}</p> : visibleTasks.length ? <div className="study-task-list">{visibleTasks.slice(0, 6).map((task) => <div className={`study-task-row${task.completed ? ' is-complete' : ''}`} key={task.id}><input type="checkbox" checked={task.completed === true} onChange={() => void toggleTask(task)} aria-label={String(task.title ?? '')} /><span>{task.title}</span><small>{task.completed ? t('completed') : t(String(task.category ?? 'homework'))}</small><button type="button" onClick={() => void remove('tasks', task.id)} aria-label={`${t('delete')} ${task.title}`}>⋮</button></div>)}</div> : <p className="study-task-empty">{t('noTasks')}</p>}
-          {taskFormOpen && <form className="study-task-form" onSubmit={(event) => void addTask(event)}><input required value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} placeholder={t('taskTitle')} aria-label={t('taskTitle')} /><input required type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} aria-label={t('dueDate')} /><button className="study-primary-button" type="submit" disabled={saving}>{t(saving ? 'authSubmitting' : 'save')}</button></form>}
-          <button type="button" className="study-add-task-button" onClick={() => setTaskFormOpen((open) => !open)}>{taskFormOpen ? '×' : '+'} {t('addTask')}</button>
-        </section>
-        <section className="study-progress-card"><h2>{i18n.resolvedLanguage?.startsWith('tr') ? 'Haftalık İlerleme' : 'Weekly Progress'}</h2><div className="study-progress-content"><div className="study-progress-ring" style={{ '--progress': `${visibleTasks.length ? Math.round(completedCount / visibleTasks.length * 100) : 0}%` } as CSSProperties}><strong>%{visibleTasks.length ? Math.round(completedCount / visibleTasks.length * 100) : 0}</strong><small>{i18n.resolvedLanguage?.startsWith('tr') ? 'Tamamlandı' : 'Completed'}</small></div><div className="study-progress-legend"><span><i />{t('studyTimeTotal')}<b>{Math.floor(totalMinutes / 60)} h {String(totalMinutes % 60).padStart(2, '0')} m</b></span><span><i />{t('tasks')}<b>{completedCount} / {visibleTasks.length}</b></span><span><i />{i18n.resolvedLanguage?.startsWith('tr') ? 'Planlanan oturum' : 'Planned sessions'}<b>{visibleSessions.length}</b></span></div></div></section>
+    <section className="study-plan-card">
+      <div className="study-plan-heading"><div><h2>{isTurkish ? 'Bu Haftanın Çalışma Planı' : "This Week's Study Plan"}</h2><p>{isTurkish ? 'Derslere göre planlanan ve tamamlanan çalışma süreleri.' : 'Planned and completed study time by subject.'}</p></div></div>
+      {studyPlan.length ? <div className="study-plan-list">
+        {studyPlan.map((item) => {
+          const percent = item.plannedMinutes ? Math.min(100, Math.round(item.completedMinutes / item.plannedMinutes * 100)) : 0;
+          const remaining = Math.max(0, item.plannedMinutes - item.completedMinutes);
+          const done = percent === 100;
+          return <article className={`study-plan-row${done ? ' is-complete' : ''}`} key={item.subject.toLocaleLowerCase(locale)}>
+            <div className="study-plan-row-heading"><strong>{item.subject}</strong><b>{formatHours(item.completedMinutes)} / {formatHours(item.plannedMinutes)}</b></div>
+            <div className="study-plan-progress" role="progressbar" aria-label={`${item.subject} ${isTurkish ? 'tamamlanma oranı' : 'completion'}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{ width: `${percent}%` }} /></div>
+            <small>{done ? <span className="study-plan-completed-label">✓ {isTurkish ? 'Tamamlandı' : 'Completed'}</span> : `${formatHours(item.completedMinutes)} ${isTurkish ? 'tamamlandı' : 'completed'} · ${formatHours(remaining)} ${isTurkish ? 'kaldı' : 'remaining'}`}</small>
+          </article>;
+        })}
+        <article className="study-plan-row study-plan-total">
+          <div className="study-plan-row-heading"><strong>{isTurkish ? 'Toplam çalışma süresi' : 'Total study time'}</strong><b>{formatHours(weeklyCompletedMinutes)} / {formatHours(weeklyPlannedMinutes)}</b></div>
+          <div className="study-plan-progress" role="progressbar" aria-label={isTurkish ? 'Toplam plan tamamlanma oranı' : 'Total plan completion'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={weeklyPlannedMinutes ? Math.min(100, Math.round(weeklyCompletedMinutes / weeklyPlannedMinutes * 100)) : 0}><span style={{ width: `${weeklyPlannedMinutes ? Math.min(100, Math.round(weeklyCompletedMinutes / weeklyPlannedMinutes * 100)) : 0}%` }} /></div>
+          <small>{weeklyPlannedMinutes ? `${weeklyPlannedMinutes ? Math.min(100, Math.round(weeklyCompletedMinutes / weeklyPlannedMinutes * 100)) : 0}% ${isTurkish ? 'planlanan haftalık çalışma süresi tamamlandı' : 'of planned weekly study time completed'}` : (isTurkish ? 'Bu hafta için planlanmış çalışma yok.' : 'No study time planned for this week.')}</small>
+        </article>
+      </div> : <p className="study-plan-empty">{isTurkish ? 'Bu hafta henüz ders planı eklenmedi.' : 'No study sessions planned for this week yet.'}</p>}
+    </section>
       </aside>
     </div>
-  </div>{dragPreview && createPortal(<div className="study-session-drag-preview" style={{ left: dragPreview.x + 12, top: dragPreview.y + 12, width: dragPreview.width, height: dragPreview.height, '--session-color': dragPreview.color, '--session-tint': `${dragPreview.color}22` } as CSSProperties}><strong>{dragPreview.title}</strong><small>{dragPreview.startTime} – {dragPreview.endTime}</small></div>, document.body)}</AppLayout>;
+
+  </div>{dragPreview && createPortal(<div className="study-session-drag-preview" style={{ left: dragPreview.x, top: dragPreview.y, width: dragPreview.width, height: dragPreview.height, '--session-color': dragPreview.color, '--session-tint': `${dragPreview.color}22` } as CSSProperties}><strong>{dragPreview.title}</strong><small>{dragPreview.startTime} – {dragPreview.endTime}</small></div>, document.body)}</AppLayout>;
 }
