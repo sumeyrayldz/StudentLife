@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import AppLayout from '../../components/AppLayout';
 import { useUserRecords } from '../../hooks/useUserRecords';
+import { formatStudyDuration } from '../../utils/formatStudyDuration';
 import '../data-page.css';
 
 type ReportRecord = Record<string, unknown> & { id: string; date?: string; type?: string; amount?: number; calories?: number; durationMinutes?: number; startTime?: string; endTime?: string; completed?: boolean };
@@ -30,7 +31,8 @@ export default function ReportsPage() {
   const completeGoals = goals.records.filter((item) => item.completed === true).length;
   const loading = transactions.loading || meals.loading || sessions.loading || tasks.loading || goals.loading;
   const error = transactions.error || meals.error || sessions.error || tasks.error || goals.error;
-  const locale = i18n.resolvedLanguage?.startsWith('tr') ? 'tr-TR' : 'en-US';
+  const isTurkish = i18n.resolvedLanguage?.startsWith('tr') ?? false;
+  const locale = isTurkish ? 'tr-TR' : 'en-US';
   const money = new Intl.NumberFormat(locale, { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 });
 
   return <AppLayout activePage="reports" pageTitle={t('reportsPageTitle')}><div className="data-page">
@@ -41,7 +43,7 @@ export default function ReportsPage() {
       <section className="data-page-card data-page-stat"><span>{t('totalIncome')}</span><strong>{money.format(income)}</strong><small>{t('monthlyReport')}</small></section>
       <section className="data-page-card data-page-stat"><span>{t('netBalance')}</span><strong>{money.format(income - expenses)}</strong><small>{t('monthlyReport')}</small></section>
       <section className="data-page-card data-page-stat"><span>{t('caloriesLogged')}</span><strong>{calories} kcal</strong><small>{meals.records.filter((item) => item.date?.startsWith(month)).length} {t('mealEntries')}</small></section>
-      <section className="data-page-card data-page-stat"><span>{t('studyTimeTotal')}</span><strong>{Math.floor(studyMinutes / 60)} h {String(studyMinutes % 60).padStart(2, '0')} m</strong><small>{sessions.records.filter((item) => item.date?.startsWith(month)).length} {t('studySessionsCount')}</small></section>
+      <section className="data-page-card data-page-stat"><span>{t('studyTimeTotal')}</span><strong>{formatStudyDuration(studyMinutes, isTurkish)}</strong><small>{sessions.records.filter((item) => item.date?.startsWith(month)).length} {t('studySessionsCount')}</small></section>
       <section className="data-page-card data-page-stat"><span>{t('tasksCompleted')}</span><strong>{completeTasks} / {tasks.records.length}</strong><small>{completeGoals} / {goals.records.length} {t('goalsCompleted')}</small></section>
     </div>}
   </div></AppLayout>;

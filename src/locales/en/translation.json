@@ -189,6 +189,8 @@
   "addTask": "Add task",
   "taskTitle": "Task title",
   "dueDate": "Due date",
+  "deadlineTime": "Deadline time",
+  "invalidGoalTarget": "Enter a goal target greater than zero.",
   "taskCategory": "Task category",
   "noTasks": "No tasks have been added yet.",
   "monthlyReport": "This month",

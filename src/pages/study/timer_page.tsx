@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppLayout from '../../components/AppLayout';
-import { createUserRecord } from '../../services/firestore_service';
+import { createUserRecord, deleteUserRecord } from '../../services/firestore_service';
 import { useUserRecords } from '../../hooks/useUserRecords';
 import StudyTabs from './study_tabs';
+import { formatStudyDuration } from '../../utils/formatStudyDuration';
 import './study-dashboard.css';
 
 type Session = Record<string, unknown> & { id: string; subject?: string; title?: string; durationMinutes?: number; date?: string; startTime?: string; endTime?: string; completed?: boolean; source?: string; mode?: string };
@@ -25,6 +26,7 @@ export default function StudyTimerPage() {
   const [now, setNow] = useState(Date.now());
   const [startedAt, setStartedAt] = useState<Date | null>(null);
   const [error, setError] = useState('');
+  const [clearingHistory, setClearingHistory] = useState(false);
   const [saved, setSaved] = useState(false);
   const [savedMinutes, setSavedMinutes] = useState(0);
   const elapsedRef = useRef(0);
@@ -103,8 +105,22 @@ export default function StudyTimerPage() {
   const weekSessions = actualSessions.filter((session) => String(session.date ?? '') >= weekStartKey && String(session.date ?? '') < weekEndKey);
   const weekMinutes = weekSessions.reduce((sum, session) => sum + sessionMinutes(session), 0);
   const history = actualSessions.slice().sort((a, b) => `${b.date ?? ''} ${b.startTime ?? ''}`.localeCompare(`${a.date ?? ''} ${a.startTime ?? ''}`)).slice(0, 8);
-  const formatHours = (value: number) => `${String(Number((value / 60).toFixed(2)))} ${isTurkish ? 'saat' : 'h'}`;
+  const formatHours = (value: number) => formatStudyDuration(value, isTurkish);
   const formatDate = (value?: string) => value ? new Intl.DateTimeFormat(isTurkish ? 'tr-TR' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${value}T00:00:00`)) : '';
+  const clearHistory = async () => {
+    if (!actualSessions.length || clearingHistory) return;
+    const confirmed = window.confirm(isTurkish
+      ? 'Study Timer geçmişi kısmındaki tüm kayıtları silmek istediğinize emin misiniz?'
+      : 'Are you sure you want to delete all records in the Study Timer history section?');
+    if (!confirmed) return;
+    setClearingHistory(true); setError('');
+    try {
+      const results = await Promise.all(actualSessions.map(async (session) => { try { await deleteUserRecord('studySessions', session.id); return true; } catch { return false; } }));
+      if (results.includes(false)) throw new Error('delete-failed');
+    }
+    catch { setError('firestoreSaveError'); }
+    finally { setClearingHistory(false); }
+  };
 
   return <AppLayout activePage="study" pageTitle={t('studyPageTitle')}><div className="study-dashboard">
     <header className="study-dashboard-heading"><div><p>{isTurkish ? 'Dersini seç, kronometreyle çalış veya kendi hedef süreni belirle.' : 'Choose a subject, use the stopwatch, or set your own study duration.'}</p></div></header>
@@ -126,8 +142,8 @@ export default function StudyTimerPage() {
       {saved && <div className="study-timer-result" role="status"><strong>{isTurkish ? 'Oturum kaydedildi' : 'Session saved'}</strong><span>{subject.trim()} · {formatHours(savedMinutes)}</span></div>}
       <p className="study-timer-hint">{mode === 'countdown' ? (isTurkish ? 'Süre dolduğunda oturum otomatik kaydedilir. İstersen daha önce çalışmayı bitirebilirsin.' : 'The session saves when time runs out. You can also finish early.') : (isTurkish ? 'Kronometreyi başlat, çalışman bitince durdur ve süreni kaydet.' : 'Start the stopwatch, then finish when you are done to save your time.')}</p>
     </section>
-    <section className="study-timer-week"><span className="study-overview-icon">◷</span><div><small>{isTurkish ? 'Bu hafta kaydedilen çalışma' : 'Study time logged this week'}</small><strong>{Math.floor(weekMinutes / 60)} h {String(weekMinutes % 60).padStart(2, '0')} m</strong></div></section>
-    <section className="study-timer-history"><div className="study-timer-history-heading"><div><h2>{isTurkish ? 'Geçmiş çalışma oturumları' : 'Study session history'}</h2><p>{isTurkish ? 'Kaydedilen son 8 oturum' : 'Your 8 most recent sessions'}</p></div></div>
+    <section className="study-timer-week"><span className="study-overview-icon">◷</span><div><small>{isTurkish ? 'Bu hafta kaydedilen çalışma' : 'Study time logged this week'}</small><strong>{formatStudyDuration(weekMinutes, isTurkish)}</strong></div></section>
+    <section className="study-timer-history"><div className="study-timer-history-heading"><div><h2>{isTurkish ? 'Geçmiş çalışma oturumları' : 'Study session history'}</h2><p>{isTurkish ? 'Kaydedilen son 8 oturum' : 'Your 8 most recent sessions'}</p></div><button className="study-clear-button" type="button" disabled={!actualSessions.length || clearingHistory} onClick={() => void clearHistory()}>{isTurkish ? 'Temizle' : 'Clear'}</button></div>
       {sessions.loading ? <p className="study-timer-history-empty">{t('authSubmitting')}</p> : history.length ? <div className="study-timer-history-list">{history.map((session) => <article className="study-timer-history-row" key={session.id}><span className="study-overview-icon">◷</span><div className="study-timer-history-main"><strong>{session.subject || session.title || (isTurkish ? 'Çalışma oturumu' : 'Study session')}</strong><small>{formatDate(session.date)}{session.startTime ? ` · ${session.startTime}${session.endTime ? ` – ${session.endTime}` : ''}` : ''}</small></div><b>{formatHours(sessionMinutes(session))}</b></article>)}</div> : <p className="study-timer-history-empty">{isTurkish ? 'Henüz çalışma oturumu kaydedilmedi.' : 'No study sessions saved yet.'}</p>}
     </section>
   </div></AppLayout>;

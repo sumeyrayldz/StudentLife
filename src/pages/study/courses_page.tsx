@@ -4,6 +4,7 @@ import AppLayout from '../../components/AppLayout';
 import { createUserRecord, deleteUserRecord, updateUserRecord } from '../../services/firestore_service';
 import { useUserRecords } from '../../hooks/useUserRecords';
 import StudyTabs from './study_tabs';
+import { formatStudyDuration } from '../../utils/formatStudyDuration';
 import './study-dashboard.css';
 
 type Course = Record<string, unknown> & { id: string; name?: string; title?: string; instructor?: string; weeklyTarget?: number; color?: string };
@@ -31,7 +32,7 @@ export default function CoursesPage() {
   const weekEnd = new Date(weekStart); weekEnd.setDate(weekEnd.getDate() + 7);
   const weekEndKey = dateValue(weekEnd);
   const actualSessions = sessions.records.filter((session) => session.completed === true || session.source === 'timer');
-  const formatHours = (value: number) => `${Math.floor(value / 60)} h ${String(value % 60).padStart(2, '0')} m`;
+  const formatHours = (value: number) => formatStudyDuration(value, isTurkish);
 
   const resetForm = () => { setName(''); setInstructor(''); setWeeklyTarget('3'); setColor(palette[0]); setEditingCourse(null); setFormOpen(false); };
   const openAddForm = () => {
@@ -81,7 +82,7 @@ export default function CoursesPage() {
           <div className="study-course-card-top"><span className="study-course-mark">{courseName.slice(0, 1).toLocaleUpperCase()}</span><div className="study-course-card-actions"><button type="button" onClick={() => openEditForm(course)} aria-label={`${isTurkish ? 'Düzenle' : 'Edit'} ${courseName}`}>✎</button><button type="button" onClick={() => void removeCourse(course)} aria-label={`${t('delete')} ${courseName}`}>⋮</button></div></div>
           <h2>{courseName}</h2><p>{course.instructor || (isTurkish ? 'Öğretmen eklenmedi' : 'No instructor added')}</p>
           <div className="study-course-total"><span>{isTurkish ? 'Toplam çalışma' : 'Total study time'}</span><strong>{formatHours(actual)}</strong></div>
-          <div className="study-course-progress-label"><span>{isTurkish ? 'Haftalık ilerleme' : 'Weekly progress'}</span><strong>{formatHours(actualThisWeek)} / {Number(course.weeklyTarget) || 0} h</strong></div>
+          <div className="study-course-progress-label"><span>{isTurkish ? 'Haftalık ilerleme' : 'Weekly progress'}</span><strong>{formatHours(actualThisWeek)} / {formatStudyDuration((Number(course.weeklyTarget) || 0) * 60, isTurkish)}</strong></div>
           <div className="study-course-progress"><i style={{ width: `${percent}%` }} /></div><small>{percent}% {isTurkish ? 'tamamlandı' : 'completed'}</small>
         </article>;
       })}

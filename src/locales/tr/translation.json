@@ -189,6 +189,8 @@
   "addTask": "Görev ekle",
   "taskTitle": "Görev başlığı",
   "dueDate": "Son tarih",
+  "deadlineTime": "Son teslim saati",
+  "invalidGoalTarget": "Sıfırdan büyük bir hedef girin.",
   "taskCategory": "Görev türü",
   "noTasks": "Henüz görev eklenmedi.",
   "monthlyReport": "Bu ay",

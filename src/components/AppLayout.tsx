@@ -63,10 +63,10 @@ export default function AppLayout({ activePage, pageTitle, children, mainClassNa
       </header>
 
       <aside className={`app-sidebar${menuOpen ? ' is-open' : ''}`}>
-        <a className="app-brand app-desktop-brand" href="/overview">
+        <div className="app-sidebar-title">
           <img src="/images/studentlife-logo-white.png" alt="" />
           <span>StudentLife</span>
-        </a>
+        </div>
         <nav className="app-navigation" aria-label="Main navigation">
           {pageLinks.map((item) => (
             <a className={`app-nav-item${activePage === item.icon ? ' is-active' : ''}`} href={item.href} key={item.href} onClick={() => setMenuOpen(false)}>
