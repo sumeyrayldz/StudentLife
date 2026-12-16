@@ -132,7 +132,7 @@
 .study-plan-row-heading strong { overflow-wrap: anywhere; }
 .study-plan-row-heading b { flex: 0 1 auto; overflow-wrap: anywhere; font-size: 1rem; text-align: right; }
 .study-plan-progress { height: 12px; overflow: hidden; border-radius: 999px; background: #eeedf2; }
-.study-plan-progress span { display: block; height: 100%; border-radius: inherit; background: #8353df; transition: width .25s ease; }
+.study-plan-progress span { display: block; height: 100%; border-radius: inherit; background: var(--plan-color, #8353df); transition: width .25s ease; }
 .study-plan-row small { color: #77758e; font-size: .82rem; }
 .study-plan-row.is-complete .study-plan-progress span { background: #19a978; }
 .study-plan-completed-label { color: #158454; font-weight: 650; }

@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppLayout from '../../components/AppLayout';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import { createUserRecord, deleteUserRecord, updateUserRecord } from '../../services/firestore_service';
 import { useUserRecords } from '../../hooks/useUserRecords';
 import '../data-page.css';
@@ -42,6 +43,7 @@ export default function TasksPage() {
   const [editTarget, setEditTarget] = useState('');
   const [saving, setSaving] = useState(false);
   const [clearingCollection, setClearingCollection] = useState<ClearableCollection | null>(null);
+  const [clearRequest, setClearRequest] = useState<{ collection: ClearableCollection; records: StudyRecord[] } | null>(null);
   const [error, setError] = useState('');
   const isTurkish = i18n.resolvedLanguage?.startsWith('tr') ?? false;
   const locale = isTurkish ? 'tr-TR' : 'en-US';
@@ -108,17 +110,21 @@ export default function TasksPage() {
   const remove = async (collection: 'tasks' | 'studySessions' | 'goals', id: string) => {
     try { await deleteUserRecord(collection, id); } catch { setError('firestoreSaveError'); }
   };
-  const clearCollection = async (collection: ClearableCollection, records: StudyRecord[]) => {
-    if (!records.length || clearingCollection) return;
+  const clearCollection = (collection: ClearableCollection, records: StudyRecord[]) => {
+    if (records.length && !clearingCollection) setClearRequest({ collection, records });
+  };
+  const clearSectionName = (collection: ClearableCollection) => collection === 'studySessions' ? t('studySessions') : collection === 'tasks' ? t('tasks') : t('weeklyGoals');
+  const confirmClearCollection = async () => {
+    if (!clearRequest || clearingCollection) return;
+    const { collection, records } = clearRequest;
+    setClearRequest(null);
     setClearingCollection(collection); setError('');
     try {
       const results = await Promise.all(records.map(async (record) => { try { await deleteUserRecord(collection, record.id); return true; } catch { return false; } }));
       if (results.includes(false)) throw new Error('delete-failed');
-    }
-    catch { setError('firestoreSaveError'); }
+    } catch { setError('firestoreSaveError'); }
     finally { setClearingCollection(null); }
   };
-
   return <AppLayout activePage="study" pageTitle={t('studyPageTitle')}><div className="data-page">
     <StudyTabs active="tasks" />
     {(sessions.error || tasks.error || goals.error || error) && <p className="data-page-error" role="alert">{t(error || sessions.error || tasks.error || goals.error)}</p>}
@@ -141,5 +147,6 @@ export default function TasksPage() {
       {error && <p className="data-page-error" role="alert">{t(error)}</p>}
       <div className="study-record-editor-actions"><button className="budget-action-button" type="submit" disabled={saving}>{t(saving ? 'authSubmitting' : 'save')}</button><button type="button" onClick={() => setEditingRecord(null)}>{t('cancel')}</button></div>
     </form></div>}
+    <ConfirmDialog open={Boolean(clearRequest)} title={t('confirmClearTitle')} message={clearRequest ? t('confirmClearMessage', { section: clearSectionName(clearRequest.collection) }) : ''} confirmLabel={t('delete')} cancelLabel={t('cancel')} onCancel={() => setClearRequest(null)} onConfirm={() => void confirmClearCollection()} />
   </div></AppLayout>;
 }

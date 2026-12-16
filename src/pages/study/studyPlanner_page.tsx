@@ -89,25 +89,30 @@ export default function StudyPlannerPage() {
   const weekKeys = weekDays.map(dateValue);
   const visibleSessions = sessions.records.filter((record) => weekKeys.includes(String(record.date ?? '')));
   const timedSessions = visibleSessions.filter((record) => record.startTime && record.endTime && minutes(record.endTime) > minutes(record.startTime));
-  const planBySubject = new Map<string, { subject: string; plannedMinutes: number; completedMinutes: number }>();
+  const planBySubject = new Map<string, { subject: string; plannedMinutes: number; completedMinutes: number; color: string }>();
   timedSessions.forEach((session) => {
     const subjectName = String(session.subject || session.title || '').trim();
     const duration = sessionDuration(session);
     if (!subjectName || duration <= 0) return;
     const key = subjectName.toLocaleLowerCase(locale);
-    const entry = planBySubject.get(key) ?? { subject: subjectName, plannedMinutes: 0, completedMinutes: 0 };
+    const sessionColor = /^#[0-9a-f]{6}$/i.test(String(session.color ?? '')) ? String(session.color) : '#8353df';
+    const entry = planBySubject.get(key) ?? { subject: subjectName, plannedMinutes: 0, completedMinutes: 0, color: sessionColor };
     entry.plannedMinutes += duration;
     if (session.completed === true) entry.completedMinutes += duration;
     planBySubject.set(key, entry);
   });
-  const studyPlan = Array.from(planBySubject.values());
+  const studyPlan = Array.from(planBySubject.values()).sort((a, b) => {
+    const aCompleted = a.plannedMinutes > 0 && a.completedMinutes >= a.plannedMinutes;
+    const bCompleted = b.plannedMinutes > 0 && b.completedMinutes >= b.plannedMinutes;
+    return Number(bCompleted) - Number(aCompleted);
+  });
   const weeklyPlannedMinutes = studyPlan.reduce((sum, entry) => sum + entry.plannedMinutes, 0);
   const weeklyCompletedMinutes = studyPlan.reduce((sum, entry) => sum + entry.completedMinutes, 0);
   const isTurkish = i18n.resolvedLanguage?.startsWith('tr') ?? false;
   const formatHours = (value: number) => formatStudyDuration(value, isTurkish);
-  const firstHour = timedSessions.length ? Math.min(8, ...timedSessions.map((record) => Math.floor(minutes(record.startTime) / 60))) : 8;
-  const lastHour = timedSessions.length ? Math.max(21, ...timedSessions.map((record) => Math.ceil(minutes(record.endTime) / 60) - 1)) : 21;
-  const calendarHours = Array.from({ length: lastHour - firstHour + 1 }, (_, index) => firstHour + index);
+  const firstHour = timedSessions.length ? Math.min(...timedSessions.map((record) => Math.floor(minutes(record.startTime) / 60))) : 0;
+  const lastHour = timedSessions.length ? Math.max(...timedSessions.map((record) => Math.ceil(minutes(record.endTime) / 60) - 1)) : -1;
+  const calendarHours = timedSessions.length ? Array.from({ length: lastHour - firstHour + 1 }, (_, index) => firstHour + index) : [];
   const totalMinutes = visibleSessions.reduce((sum, item) => sum + sessionDuration(item), 0);
   const weekLabel = `${new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(weekDays[0])} – ${new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(weekDays[6])}`;
   const dayLabels = i18n.resolvedLanguage?.startsWith('tr') ? ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -329,7 +334,7 @@ export default function StudyPlannerPage() {
           const done = percent === 100;
           return <article className={`study-plan-row${done ? ' is-complete' : ''}`} key={item.subject.toLocaleLowerCase(locale)}>
             <div className="study-plan-row-heading"><strong>{item.subject}</strong><b>{formatHours(item.completedMinutes)} / {formatHours(item.plannedMinutes)}</b></div>
-            <div className="study-plan-progress" role="progressbar" aria-label={`${item.subject} ${isTurkish ? 'tamamlanma oranı' : 'completion'}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{ width: `${percent}%` }} /></div>
+            <div className="study-plan-progress" role="progressbar" aria-label={`${item.subject} ${isTurkish ? 'tamamlanma oranı' : 'completion'}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{ width: `${percent}%`, '--plan-color': item.color } as CSSProperties} /></div>
             <small>{done ? <span className="study-plan-completed-label">✓ {isTurkish ? 'Tamamlandı' : 'Completed'}</span> : `${formatHours(item.completedMinutes)} ${isTurkish ? 'tamamlandı' : 'completed'} · ${formatHours(remaining)} ${isTurkish ? 'kaldı' : 'remaining'}`}</small>
           </article>;
         })}
