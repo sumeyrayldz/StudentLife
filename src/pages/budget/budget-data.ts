@@ -7,3 +7,9 @@ export type BudgetTransaction = {
   amount: number;
 };
 
+export function transactionDescription(value: string | undefined, translate: (key: string) => string) {
+  const description = value?.trim();
+  // Older records stored the localized fallback as if it were user entered text.
+  if (!description || description === '\u0130\u015flem' || description === 'Transaction') return translate('unspecifiedTransaction');
+  return description;
+}

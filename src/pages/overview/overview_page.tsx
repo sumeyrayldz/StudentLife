@@ -1,8 +1,9 @@
-﻿import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { auth } from '../../firebase_auth';
 import { updateUserRecord } from '../../services/firestore_service';
 import { useUserRecords } from '../../hooks/useUserRecords';
+import { transactionDescription } from '../budget/budget-data';
 import AppLayout from '../../components/AppLayout';
 import { formatStudyDuration } from '../../utils/formatStudyDuration';
 import './overview-dashboard.css';
@@ -132,7 +133,7 @@ export default function OverviewPage() {
           </div>
 
           <div className="overview-activity-grid">
-            <section className="overview-panel"><PanelTitle icon="▤" title={t('recentExpenses')} href="/budget" /><div className="overview-activity-list">{recentExpenses.map((item) => <div key={item.id}><span className="overview-list-icon">₺</span><p><b>{textValue(item, 'description', 'title') || t('unspecifiedTransaction')}</b><small>{dateLabel(item.date)}</small></p><strong className="expense-value">−{money(Math.abs(Number(item.amount) || 0))}</strong></div>)}{recentExpenses.length === 0 && <p className="app-data-empty">{t('noTransactions')}</p>}</div></section>
+            <section className="overview-panel"><PanelTitle icon="▤" title={t('recentExpenses')} href="/budget" /><div className="overview-activity-list">{recentExpenses.map((item) => <div key={item.id}><span className="overview-list-icon">₺</span><p><b>{transactionDescription(textValue(item, 'description', 'title'), t)}</b><small>{dateLabel(item.date)}</small></p><strong className="expense-value">−{money(Math.abs(Number(item.amount) || 0))}</strong></div>)}{recentExpenses.length === 0 && <p className="app-data-empty">{t('noTransactions')}</p>}</div></section>
             <section className="overview-panel"><PanelTitle icon="♡" title={t('recentMeals')} href="/nutrition" /><div className="overview-activity-list">{recentMeals.map((item) => <div key={item.id}><span className="overview-meal-icon">{textValue(item, 'emoji') || '•'}</span><p><b>{textValue(item, 'name', 'title', 'mealType')}</b><small>{dateLabel(item.date ?? item.mealDate)} {textValue(item, 'time')}</small></p><strong>{Number(item.calories) || 0} kcal</strong></div>)}{recentMeals.length === 0 && <p className="app-data-empty">{t('noMeals')}</p>}</div></section>
             <section className="overview-panel"><PanelTitle icon="▷" title={t('todaysStudySessions')} href="/study-planner" /><div className="overview-activity-list">{recentSessions.map((item) => <div key={item.id}><span className="overview-list-icon book">◫</span><p><b>{textValue(item, 'subject', 'course', 'title', 'name')}</b><small>{textValue(item, 'startTime')}{item.endTime ? ` – ${String(item.endTime)}` : ''}</small></p><strong>{formatStudyDuration(minutesFor(item), currentLanguage === 'tr')}</strong></div>)}{recentSessions.length === 0 && <p className="app-data-empty">{t('noStudySessions')}</p>}</div></section>
           </div>

@@ -60,6 +60,7 @@
 .category-row-actions button { width: 36px; height: 36px; border: 0; border-radius: 10px; background: #f4f3fb; color: #22264a; cursor: pointer; font-size: 1.05rem; }
 .category-row-actions button:last-child { background: #fff0f3; color: #e43e58; }
 .category-row-actions button:hover { filter: brightness(.96); }
+.category-row-actions button svg { display: block; width: 18px; height: 18px; margin: auto; }
 .budget-settings-save-row { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
 .budget-unsaved-note, .settings-saved-message { color: #626a84; font-size: .85rem; }
 .settings-saved-message { color: #20934f; font-weight: 650; }

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { auth } from '../../firebase_auth';
 import { createUserRecord, deleteUserRecord, updateUserRecord } from '../../services/firestore_service';
-import type { BudgetTransaction } from './budget-data';
+import { transactionDescription, type BudgetTransaction } from './budget-data';
 import './transaction-page.css';
 
 export type { BudgetTransaction } from './budget-data';
@@ -28,6 +28,10 @@ function CardIcon({ icon }: { icon: 'income' | 'expense' | 'coins' | 'calendar' 
 
 function SummaryCard({ title, amount, icon, tone }: { title: string; amount: string; icon: 'income' | 'expense' | 'coins' | 'calendar'; tone: string }) {
   return <section className="budget-summary-card"><span className={`budget-summary-icon ${tone}`}><CardIcon icon={icon} /></span><div><p>{title}</p><strong>{amount}</strong></div></section>;
+}
+
+function TrashIcon() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" /></svg>;
 }
 
 export default function TransactionPage({ rows, monthlyBudget, categories, monthKey }: Props) {
@@ -79,7 +83,7 @@ export default function TransactionPage({ rows, monthlyBudget, categories, month
     event.preventDefault();
     if (!Number(amount)) return;
     setSaving(true); setErrorKey('');
-    const next: BudgetTransaction = { date: dateValue, description: description.trim() || t('unspecifiedTransaction'), category: type === 'income' ? 'income' : category, type, amount: Math.abs(Number(amount)) * (type === 'income' ? 1 : -1) };
+      const next: BudgetTransaction = { date: dateValue, description: description.trim(), category: type === 'income' ? 'income' : category, type, amount: Math.abs(Number(amount)) * (type === 'income' ? 1 : -1) };
     try {
       if (!auth?.currentUser) throw new Error('auth/not-signed-in');
       const current = editingIndex === null ? undefined : rows[editingIndex];
@@ -113,7 +117,7 @@ export default function TransactionPage({ rows, monthlyBudget, categories, month
     <section className="budget-panel budget-full-panel budget-transactions-full">
       {errorKey && <p className="budget-transaction-error" role="alert">{t(errorKey)}</p>}
       <div className="budget-filter-row"><input className="budget-search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder={t('searchTransactions')} /><select value={typeFilter} onChange={(event) => { setTypeFilter(event.target.value); setPage(1); }}><option value="all">{t('allTypes')}</option><option value="income">{t('income')}</option><option value="expense">{t('expense')}</option></select><select value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); setPage(1); }}><option value="all">{t('allCategories')}</option><option value="income">{t('income')}</option>{categories.map((item) => <option key={item} value={item}>{categoryLabel(item)}</option>)}</select><label className="budget-date-filter"><span>{t('dateFrom')}</span><input type="date" value={dateFrom} onChange={(event) => { setDateFrom(event.target.value); setPage(1); }} /></label><label className="budget-date-filter"><span>{t('dateTo')}</span><input type="date" value={dateTo} onChange={(event) => { setDateTo(event.target.value); setPage(1); }} /></label><button className="budget-text-link" type="button" onClick={() => { setSearch(''); setTypeFilter('all'); setCategoryFilter('all'); setDateFrom(''); setDateTo(''); setPage(1); }}>{t('clearFilters')}</button></div>
-      <div className="budget-table-scroll"><table className="budget-transactions-table budget-transaction-list"><thead><tr>{(['date', 'description', 'category', 'type', 'amount'] as const).map((field) => <th key={field}><button type="button" onClick={() => toggleSort(field)}>{t(field)} <span>{sort.field === field ? (sort.direction === 'asc' ? '↑' : '↓') : '↕'}</span></button></th>)}<th>{t('actions')}</th></tr></thead><tbody>{visibleRows.map(({ row, index }) => <tr key={row.id ?? `${row.date}-${row.description}-${index}`}><td>{formatDate(row.date)}</td><td className="transaction-description">{row.description}</td><td>{categoryLabel(row.category)}</td><td><span className={`transaction-type ${row.type}`}>{t(row.type)}</span></td><td className={`transaction-amount ${row.type}`}>{row.amount > 0 ? '+' : '−'}{money(row.amount)}</td><td className="budget-row-actions"><button type="button" aria-label={t('edit')} onClick={() => startEdit(index)}>✎</button><button type="button" aria-label={t('delete')} onClick={() => void removeRow(index)}>⌫</button></td></tr>)}</tbody></table></div>
+      <div className="budget-table-scroll"><table className="budget-transactions-table budget-transaction-list"><thead><tr>{(['date', 'description', 'category', 'type', 'amount'] as const).map((field) => <th key={field}><button type="button" onClick={() => toggleSort(field)}>{t(field)} <span>{sort.field === field ? (sort.direction === 'asc' ? '↑' : '↓') : '↕'}</span></button></th>)}<th>{t('actions')}</th></tr></thead><tbody>{visibleRows.map(({ row, index }) => <tr key={row.id ?? `${row.date}-${row.description}-${index}`}><td>{formatDate(row.date)}</td><td className="transaction-description">{transactionDescription(row.description, t)}</td><td>{categoryLabel(row.category)}</td><td><span className={`transaction-type ${row.type}`}>{t(row.type)}</span></td><td className={`transaction-amount ${row.type}`}>{row.amount > 0 ? '+' : '−'}{money(row.amount)}</td><td className="budget-row-actions"><button type="button" aria-label={t('edit')} onClick={() => startEdit(index)}>✎</button><button type="button" aria-label={t('delete')} onClick={() => void removeRow(index)}><TrashIcon /></button></td></tr>)}</tbody></table></div>
       {visibleRows.length === 0 && <p className="budget-empty-state">{t('noTransactions')}</p>}
       <div className="budget-pagination"><span>{t('totalTransactions', { count: filteredRows.length })}</span><div><button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>‹</button><strong>{page}</strong><button type="button" disabled={page * pageSize >= filteredRows.length} onClick={() => setPage((current) => current + 1)}>›</button></div><label>{t('rowsPerPage')} <select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}><option>5</option><option>10</option><option>20</option></select></label></div>
     </section>

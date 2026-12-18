@@ -1,8 +1,8 @@
-﻿import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppLayout from '../../components/AppLayout';
 import { useUserRecords } from '../../hooks/useUserRecords';
-import type { BudgetTransaction } from './budget-data';
+import { transactionDescription, type BudgetTransaction } from './budget-data';
 import './budget-page.css';
 
 type IconName = 'wallet' | 'income' | 'expense' | 'coins' | 'calendar' | 'distribution' | 'chart' | 'list' | 'target' | 'food' | 'bus' | 'home' | 'game' | 'bell' | 'user' | 'chevron' | 'arrow';
@@ -88,6 +88,10 @@ export default function BudgetPage() {
   const monthKey = `${displayedMonth.getFullYear()}-${String(displayedMonth.getMonth() + 1).padStart(2, '0')}`;
   const monthLabel = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(displayedMonth);
   const rows = transactionData.records;
+  const savedAlerts = useMemo(() => {
+    const settings = settingsData.records.find((item) => item.id === 'current');
+    return (settings?.alerts as { category: boolean; threshold: boolean; newMonth: boolean } | undefined) ?? { category: false, threshold: false, newMonth: false };
+  }, [settingsData.records]);
   const monthRows = rows.filter((row) => row.date?.startsWith(monthKey));
   const expenses = monthRows.filter((item) => item.type === 'expense').reduce((sum, item) => sum + Math.abs(Number(item.amount) || 0), 0);
   const income = monthRows.filter((item) => item.type === 'income').reduce((sum, item) => sum + Math.abs(Number(item.amount) || 0), 0);
@@ -127,13 +131,13 @@ export default function BudgetPage() {
             <section className="budget-panel budget-weekly-panel"><div className="budget-panel-heading"><h2><Icon name="chart" />{t(period === 'weekly' ? 'weeklyExpenses' : 'monthlyExpenses')}</h2><div className="budget-period-toggle"><button className={period === 'weekly' ? 'is-active' : ''} type="button" onClick={() => setPeriod('weekly')}>{t('weekly')}</button><button className={period === 'monthly' ? 'is-active' : ''} type="button" onClick={() => setPeriod('monthly')}>{t('monthly')}</button></div></div><ExpensesChart rows={rows} t={t} money={money} period={period} locale={locale} displayedMonth={displayedMonth} /></section>
           </div>
           <div className="budget-details-grid">
-            <section className="budget-panel budget-transactions-panel"><div className="budget-panel-heading"><h2><Icon name="list" />{t('recentTransactions')}</h2><button className="budget-text-link" type="button" onClick={() => setSection('transactions')}>{t('seeAll')} <Icon name="arrow" /></button></div><div className="budget-table-scroll"><table className="budget-transactions-table"><thead><tr><th>{t('date')}</th><th>{t('description')}</th><th>{t('category')}</th><th>{t('type')}</th><th>{t('amount')}</th></tr></thead><tbody>{monthRows.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4).map((item) => <tr key={item.id}><td>{date(item.date)}</td><td className="transaction-description">{item.description}</td><td>{categoryLabel(item.category, t)}</td><td><span className={`transaction-type ${item.type}`}>{t(item.type)}</span></td><td className={`transaction-amount ${item.type}`}>{item.amount > 0 ? '+' : '−'}{money(item.amount)}</td></tr>)}</tbody></table>{monthRows.length === 0 && <p className="app-data-empty">{t('noTransactions')}</p>}</div></section>
+            <section className="budget-panel budget-transactions-panel"><div className="budget-panel-heading"><h2><Icon name="list" />{t('recentTransactions')}</h2><button className="budget-text-link" type="button" onClick={() => setSection('transactions')}>{t('seeAll')} <Icon name="arrow" /></button></div><div className="budget-table-scroll"><table className="budget-transactions-table"><thead><tr><th>{t('date')}</th><th>{t('description')}</th><th>{t('category')}</th><th>{t('type')}</th><th>{t('amount')}</th></tr></thead><tbody>{monthRows.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4).map((item) => <tr key={item.id}><td>{date(item.date)}</td><td className="transaction-description">{transactionDescription(item.description, t)}</td><td>{categoryLabel(item.category, t)}</td><td><span className={`transaction-type ${item.type}`}>{t(item.type)}</span></td><td className={`transaction-amount ${item.type}`}>{item.amount > 0 ? '+' : '−'}{money(item.amount)}</td></tr>)}</tbody></table>{monthRows.length === 0 && <p className="app-data-empty">{t('noTransactions')}</p>}</div></section>
             <section className="budget-panel budget-limits-panel"><div className="budget-panel-heading"><h2><Icon name="target" />{t('categoryLimits')}</h2><button className="budget-text-link" type="button" onClick={() => setSection('settings')}>{t('adjust')} <Icon name="arrow" /></button></div><div className="budget-limit-list">{categories.filter((item) => item.limit > 0).slice(0, 4).map((item) => { const percent = Math.min(100, Math.round(item.amount / item.limit * 100)); return <div className="budget-limit-row" key={item.key}><span className={`budget-limit-icon ${item.key}`}><Icon name={item.icon} /></span><span className="budget-limit-name">{categoryLabel(item.key, t)}</span><div className="budget-limit-progress-group"><span>{money(item.amount)} / {money(item.limit)}</span><div className="budget-limit-track"><i style={{ width: `${percent}%`, backgroundColor: item.color }} /></div></div><strong className="budget-limit-percent">{percent}%</strong></div>; })}{categories.every((item) => item.limit <= 0) && <p className="app-data-empty">{t('noCategoryLimits')}</p>}</div></section>
           </div>
         </>}
       </>}
       {section === 'transactions' && <Suspense fallback={<p>{t('authSubmitting')}</p>}><TransactionPage rows={rows} monthlyBudget={savedLimit} categories={categories.map((item) => item.key)} monthKey={monthKey} /></Suspense>}
-      {section === 'settings' && <Suspense fallback={<p>{t('authSubmitting')}</p>}><BudgetSettingsPage monthlyBudget={savedLimit} categoryLimits={savedLimits} categories={categories} onSave={saveBudgetSettings} totalSpent={expenses} /></Suspense>}
+      {section === 'settings' && <Suspense fallback={<p>{t('authSubmitting')}</p>}><BudgetSettingsPage monthlyBudget={savedLimit} categoryLimits={savedLimits} categories={categories} onSave={saveBudgetSettings} totalSpent={expenses} savedAlerts={savedAlerts} /></Suspense>}
     </div>
   </div></AppLayout>;
 }

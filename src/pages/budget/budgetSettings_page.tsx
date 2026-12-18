@@ -1,22 +1,27 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../../firebase_auth';
-import { getUserRecord, saveUserRecord } from '../../services/firestore_service';
+import { saveUserRecord } from '../../services/firestore_service';
 import './budgetSettings-page.css';
 
 type CategoryLimit = { key: string; limit: number; amount: number; color: string; icon: string };
+type AlertSettings = { category: boolean; threshold: boolean; newMonth: boolean };
 type Props = {
   monthlyBudget: number;
   categoryLimits: Record<string, number>;
   categories: CategoryLimit[];
   onSave: (monthlyBudget: number, categoryLimits: Record<string, number>) => void;
   totalSpent: number;
+  savedAlerts: AlertSettings;
 };
+
+function TrashIcon() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" /></svg>;
+}
 
 const iconFor = (key: string) => ({ foodAndBeverage: '🍴', transportation: '🚌', housing: '⌂', entertainment: '🎮', other: '▣' }[key] ?? '◈');
 
-export default function BudgetSettingsPage({ monthlyBudget, categoryLimits, categories, onSave, totalSpent }: Props) {
+export default function BudgetSettingsPage({ monthlyBudget, categoryLimits, categories, onSave, totalSpent, savedAlerts: incomingAlerts }: Props) {
   const { t } = useTranslation();
   const [monthlyDraft, setMonthlyDraft] = useState(monthlyBudget);
   const [categoryDrafts, setCategoryDrafts] = useState(categoryLimits);
@@ -25,30 +30,20 @@ export default function BudgetSettingsPage({ monthlyBudget, categoryLimits, cate
   const [addingCategory, setAddingCategory] = useState(false);
   const [newCategory, setNewCategory] = useState('');
   const [newCategoryLimit, setNewCategoryLimit] = useState('');
-  const [alerts, setAlerts] = useState({ category: false, threshold: false, newMonth: false });
-  const [savedAlerts, setSavedAlerts] = useState({ category: false, threshold: false, newMonth: false });
+  const [alerts, setAlerts] = useState(incomingAlerts);
+  const [savedAlerts, setSavedAlerts] = useState(incomingAlerts);
   const [savedNotice, setSavedNotice] = useState(false);
   const [errorKey, setErrorKey] = useState('');
 
   useEffect(() => {
-    if (!auth) return;
-    return onAuthStateChanged(auth, async (user) => {
-      if (!user) return;
-      try {
-        const settings = await getUserRecord<{ monthlyBudget?: number; categoryLimits?: Record<string, number>; alerts?: typeof alerts }>('budgetSettings', 'current');
-        if (settings) {
-          setMonthlyDraft(settings.monthlyBudget ?? monthlyBudget);
-          setCategoryDrafts(settings.categoryLimits ?? categoryLimits);
-          const saved = settings.alerts ?? { category: false, threshold: false, newMonth: false };
-          setAlerts(saved);
-          setSavedAlerts(saved);
-          onSave(settings.monthlyBudget ?? monthlyBudget, settings.categoryLimits ?? categoryLimits);
-        }
-      } catch {
-        setErrorKey('firestoreLoadError');
-      }
-    });
-  }, [onSave]);
+    setMonthlyDraft(monthlyBudget);
+    setCategoryDrafts(categoryLimits);
+  }, [monthlyBudget, categoryLimits]);
+
+  useEffect(() => {
+    setAlerts(incomingAlerts);
+    setSavedAlerts(incomingAlerts);
+  }, [incomingAlerts]);
 
   const rows = useMemo(() => {
     const builtIns = categories.filter((item) => categoryDrafts[item.key] !== -1).map((item) => ({ ...item, label: t(item.key) }));
@@ -64,8 +59,10 @@ export default function BudgetSettingsPage({ monthlyBudget, categoryLimits, cate
     setErrorKey('');
     try {
       if (!auth?.currentUser) throw new Error('auth/not-signed-in');
+      if (!Number.isFinite(monthlyDraft) || monthlyDraft < 0) throw new Error('invalid-monthly-budget');
       await saveUserRecord('budgetSettings', 'current', { monthlyBudget: monthlyDraft, categoryLimits: categoryDrafts, alerts });
       onSave(monthlyDraft, categoryDrafts);
+      setMonthlyEditing(false);
       setSavedAlerts(alerts);
       setSavedNotice(true); window.setTimeout(() => setSavedNotice(false), 2500);
     } catch {
@@ -104,7 +101,7 @@ export default function BudgetSettingsPage({ monthlyBudget, categoryLimits, cate
       <section className="budget-settings-card category-limits-card">
         <div className="category-limits-heading"><div className="settings-card-title"><span className="settings-big-icon">▱</span><div><h2>{t('categoryLimits')}</h2><p>{t('categoryLimitsDescription')}</p></div></div><button className="settings-outline-button" type="button" onClick={() => setAddingCategory((value) => !value)}>＋ {t('addCategory')}</button></div>
         {addingCategory && <form className="add-category-form" onSubmit={addCategory}><input autoFocus required value={newCategory} onChange={(event) => setNewCategory(event.target.value)} placeholder={t('categoryName')} /><input required type="number" min="0" value={newCategoryLimit} onChange={(event) => setNewCategoryLimit(event.target.value)} placeholder={t('monthlyLimit')} /><button className="budget-action-button" type="submit">{t('add')}</button><button className="budget-cancel-button" type="button" onClick={() => setAddingCategory(false)}>{t('cancel')}</button></form>}
-        <div className="category-settings-table-wrap"><table className="category-settings-table"><thead><tr><th>{t('category')}</th><th>{t('monthlyLimit')}</th><th>{t('spent')}</th><th>{t('usage')}</th><th>{t('status')}</th><th>{t('actions')}</th></tr></thead><tbody>{rows.map((item) => { const limit = categoryDrafts[item.key] ?? item.limit; const used = item.amount; const useRate = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0; const warning = useRate >= 75; return <tr key={item.key}><td><span className="category-table-name"><i style={{ color: item.color, backgroundColor: `${item.color}20` }}>{iconFor(item.key)}</i>{item.label}</span></td><td><input className="category-limit-input" aria-label={`${t('monthlyLimit')} ${item.label}`} type="number" min="0" value={limit} onChange={(event) => setCategoryDrafts((current) => ({ ...current, [item.key]: Number(event.target.value) }))} disabled={editingCategory !== item.key} /></td><td>{currency(used)}</td><td><div className="category-usage-cell"><span><i style={{ width: `${useRate}%`, background: item.color }} /></span><b>%{useRate}</b></div></td><td><span className={`category-status ${warning ? 'warning' : ''}`}>{t(warning ? 'attention' : 'normal')}</span></td><td><div className="category-row-actions"><button type="button" aria-label={t('edit')} onClick={() => setEditingCategory((current) => current === item.key ? null : item.key)}>{editingCategory === item.key ? '✓' : '✎'}</button><button type="button" aria-label={t('delete')} onClick={() => setCategoryDrafts((current) => ({ ...current, [item.key]: -1 }))}>⌫</button></div></td></tr>; })}</tbody></table></div>
+        <div className="category-settings-table-wrap"><table className="category-settings-table"><thead><tr><th>{t('category')}</th><th>{t('monthlyLimit')}</th><th>{t('spent')}</th><th>{t('usage')}</th><th>{t('status')}</th><th>{t('actions')}</th></tr></thead><tbody>{rows.map((item) => { const limit = categoryDrafts[item.key] ?? item.limit; const used = item.amount; const useRate = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0; const warning = useRate >= 75; return <tr key={item.key}><td><span className="category-table-name"><i style={{ color: item.color, backgroundColor: `${item.color}20` }}>{iconFor(item.key)}</i>{item.label}</span></td><td><input className="category-limit-input" aria-label={`${t('monthlyLimit')} ${item.label}`} type="number" min="0" value={limit} onChange={(event) => setCategoryDrafts((current) => ({ ...current, [item.key]: Number(event.target.value) }))} disabled={editingCategory !== item.key} /></td><td>{currency(used)}</td><td><div className="category-usage-cell"><span><i style={{ width: `${useRate}%`, background: item.color }} /></span><b>%{useRate}</b></div></td><td><span className={`category-status ${warning ? 'warning' : ''}`}>{t(warning ? 'attention' : 'normal')}</span></td><td><div className="category-row-actions"><button type="button" aria-label={t('edit')} onClick={() => setEditingCategory((current) => current === item.key ? null : item.key)}>{editingCategory === item.key ? '✓' : '✎'}</button><button type="button" aria-label={t('delete')} onClick={() => setCategoryDrafts((current) => ({ ...current, [item.key]: -1 }))}><TrashIcon /></button></div></td></tr>; })}</tbody></table></div>
     <div className="budget-settings-save-row"><button className="budget-action-button" type="button" onClick={() => void save()}>{t('saveChanges')}</button>{hasChanges && <span className="budget-unsaved-note">{t('unsavedChanges')}</span>}{savedNotice && <span className="settings-saved-message">✓ {t('saved')}</span>}{errorKey && <span className="budget-settings-error" role="alert">{t(errorKey)}</span>}</div>
       </section>
     </div>
