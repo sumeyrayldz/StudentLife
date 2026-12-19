@@ -1,0 +1,39 @@
+.nutrition-page { display:grid; gap:20px; padding:28px; color:#151a42; }
+.nutrition-tabs { display:flex; gap:7px; overflow-x:auto; border-bottom:1px solid #e3e5f1; }
+.nutrition-tabs a { display:inline-flex; align-items:center; gap:9px; min-width:max-content; padding:12px 15px; border-bottom:3px solid transparent; border-radius:11px 11px 0 0; color:#514d6e; font-size:.9rem; font-weight:650; text-decoration:none; }
+.nutrition-tabs a.is-active,.nutrition-tabs a:hover { border-bottom-color:#7747d3; background:#eee8ff; color:#6335c4; }
+.nutrition-header { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.nutrition-header p { margin:0; color:#737891; }
+.nutrition-card { min-width:0; border:1px solid #e3e5f1; border-radius:17px; padding:20px; background:#fff; box-shadow:0 6px 22px #27276c0d; }
+.nutrition-card h2 { margin:0 0 14px; font-size:1.05rem; }
+.nutrition-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.nutrition-stat { display:grid; gap:8px; color:#676d89; }
+.nutrition-stat strong { color:#171a35; font-size:1.7rem; }
+.nutrition-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.nutrition-form label { display:grid; gap:6px; color:#303653; font-size:.88rem; font-weight:600; }
+.nutrition-form input,.nutrition-form select { width:100%; min-height:42px; border:1px solid #dfe2ef; border-radius:9px; padding:8px 10px; color:inherit; background:#fff; font:inherit; }
+.nutrition-form button,.nutrition-action { min-height:42px; border:0; border-radius:9px; padding:9px 14px; background:#7747d3; color:white; font:inherit; font-weight:650; cursor:pointer; }
+.nutrition-list { display:grid; }
+.nutrition-row { display:flex; min-height:58px; align-items:center; gap:12px; border-bottom:1px solid #e9eaf2; padding:9px 0; }
+.nutrition-row:last-child { border-bottom:0; }
+.nutrition-row-main { display:grid; min-width:0; flex:1; gap:4px; }
+.nutrition-row small,.nutrition-muted { color:#6b718b; }
+.nutrition-row button { border:0; border-radius:8px; padding:8px; background:#eee8ff; color:#6335c4; cursor:pointer; font:inherit; }
+.nutrition-meal { display:grid; gap:10px; }
+.nutrition-meal-heading { display:flex; align-items:center; justify-content:space-between; }
+.nutrition-meal-heading h2 { margin:0; }
+.nutrition-meal-heading button { border:0; border-radius:8px; padding:8px 11px; color:#6335c4; background:#eee8ff; font:inherit; cursor:pointer; }
+.nutrition-modal-backdrop { position:fixed; z-index:20; inset:0; display:grid; place-items:center; padding:18px; background:#14152d88; }
+.nutrition-modal { width:min(620px,100%); max-height:90vh; overflow:auto; border-radius:18px; padding:22px; background:#fff; box-shadow:0 20px 60px #1114; }
+.nutrition-modal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+.nutrition-modal-head h2 { margin:0; }
+.nutrition-progress { display:grid; place-items:center; width:168px; height:168px; margin:auto; border-radius:50%; background:conic-gradient(#7747d3 var(--progress),#eee8ff 0); }
+.nutrition-progress > div { display:grid; place-items:center; align-content:center; gap:4px; width:136px; height:136px; border-radius:50%; background:white; }
+.nutrition-progress strong { font-size:1.55rem; }
+.nutrition-macros { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.nutrition-macros div { display:grid; gap:6px; padding:12px; border-radius:12px; background:#f8f5ff; }
+.nutrition-bars { height:130px; display:flex; align-items:end; gap:10px; padding:8px 0; }
+.nutrition-bar { flex:1; min-width:12px; display:grid; align-items:end; gap:6px; height:100%; text-align:center; color:#6b718b; font-size:.75rem; }
+.nutrition-bar i { display:block; min-height:3px; border-radius:7px 7px 2px 2px; background:linear-gradient(#b69af2,#7747d3); }
+@media(max-width:850px){.nutrition-page{padding:20px}.nutrition-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.nutrition-page{gap:14px;padding:16px}.nutrition-grid,.nutrition-form{grid-template-columns:1fr}.nutrition-header{align-items:flex-start;flex-direction:column}}

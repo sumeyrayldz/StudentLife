@@ -17,6 +17,7 @@ export type UserDataCollection =
   | 'budgetTransactions'
   | 'budgetSettings'
   | 'meals'
+  | 'foods'
   | 'weightEntries'
   | 'courses'
   | 'studySessions'

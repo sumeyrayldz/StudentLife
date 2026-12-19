@@ -1,75 +1,24 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppLayout from '../../components/AppLayout';
-import { createUserRecord, deleteUserRecord } from '../../services/firestore_service';
 import { useUserRecords } from '../../hooks/useUserRecords';
-import '../data-page.css';
+import NutritionTabs from './nutrition_tabs';
+import './nutrition.css';
 
-type Meal = Record<string, unknown> & { id: string; name?: string; mealType?: string; calories?: number; date?: string; time?: string };
-type WeightEntry = Record<string, unknown> & { id: string; weight?: number; date?: string };
-
-function todayValue() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
-
-export default function NutritionPage() {
-  const { t, i18n } = useTranslation();
-  const meals = useUserRecords<Meal>('meals');
-  const weights = useUserRecords<WeightEntry>('weightEntries');
-  const [name, setName] = useState('');
-  const [mealType, setMealType] = useState('breakfast');
-  const [calories, setCalories] = useState('');
-  const [date, setDate] = useState(todayValue());
-  const [time, setTime] = useState('');
-  const [weight, setWeight] = useState('');
-  const [weightDate, setWeightDate] = useState(todayValue());
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const dayMeals = useMemo(() => meals.records.filter((meal) => meal.date === todayValue()), [meals.records]);
-  const totalCalories = dayMeals.reduce((sum, meal) => sum + (Number(meal.calories) || 0), 0);
-  const latestWeight = [...weights.records].sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')))[0];
-  const locale = i18n.resolvedLanguage?.startsWith('tr') ? 'tr-TR' : 'en-US';
-  const dateLabel = (value?: string) => value ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`)) : '';
-
-  const addMeal = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setSaving(true); setError('');
-    try {
-      await createUserRecord('meals', { name: name.trim(), mealType, calories: Number(calories), date, time });
-      setName(''); setCalories(''); setTime(''); setDate(todayValue());
-    } catch { setError('firestoreSaveError'); } finally { setSaving(false); }
-  };
-  const addWeight = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setSaving(true); setError('');
-    try {
-      await createUserRecord('weightEntries', { weight: Number(weight), date: weightDate });
-      setWeight(''); setWeightDate(todayValue());
-    } catch { setError('firestoreSaveError'); } finally { setSaving(false); }
-  };
-  const removeMeal = async (id: string) => {
-    try { await deleteUserRecord('meals', id); } catch { setError('firestoreSaveError'); }
-  };
-  const removeWeight = async (id: string) => {
-    try { await deleteUserRecord('weightEntries', id); } catch { setError('firestoreSaveError'); }
-  };
-
-  return <AppLayout activePage="nutrition" pageTitle={t('nutritionPageTitle')}><div className="data-page">
-    <div className="data-page-heading"><span>{new Intl.DateTimeFormat(locale, { dateStyle: 'full' }).format(new Date())}</span></div>
-    {(meals.error || weights.error || error) && <p className="data-page-error" role="alert">{t(error || meals.error || weights.error)}</p>}
-    <div className="data-page-grid">
-      <section className="data-page-card data-page-stat"><span>{t('dailyCalories')}</span><strong>{totalCalories} kcal</strong><small>{t('todaysMealsCount', { count: dayMeals.length })}</small></section>
-      <section className="data-page-card data-page-stat"><span>{t('latestWeight')}</span><strong>{latestWeight ? `${latestWeight.weight} kg` : '—'}</strong><small>{latestWeight ? dateLabel(latestWeight.date) : t('noWeightEntries')}</small></section>
-      <section className="data-page-card"><h2>{t('addMeal')}</h2><form className="data-page-form" onSubmit={(event) => void addMeal(event)}>
-        <label>{t('mealName')}<input required value={name} onChange={(event) => setName(event.target.value)} /></label>
-        <label>{t('mealType')}<select value={mealType} onChange={(event) => setMealType(event.target.value)}><option value="breakfast">{t('breakfast')}</option><option value="lunch">{t('lunch')}</option><option value="dinner">{t('dinner')}</option><option value="snack">{t('snack')}</option></select></label>
-        <label>{t('calories')}<input required min="0" step="1" type="number" value={calories} onChange={(event) => setCalories(event.target.value)} /></label>
-        <label>{t('date')}<input required type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label>
-        <label>{t('time')}<input type="time" value={time} onChange={(event) => setTime(event.target.value)} /></label>
-        <button className="budget-action-button" type="submit" disabled={saving}>{t(saving ? 'authSubmitting' : 'save')}</button>
-      </form></section>
-      <section className="data-page-card"><h2>{t('addWeightEntry')}</h2><form className="data-page-form" onSubmit={(event) => void addWeight(event)}><label>{t('weightKg')}<input required min="1" max="500" step="0.1" type="number" value={weight} onChange={(event) => setWeight(event.target.value)} /></label><label>{t('date')}<input required type="date" value={weightDate} onChange={(event) => setWeightDate(event.target.value)} /></label><button className="budget-action-button" type="submit" disabled={saving}>{t(saving ? 'authSubmitting' : 'save')}</button></form></section>
-    </div>
-    <section className="data-page-card"><h2>{t('todaysMeals')}</h2>{meals.loading ? <p className="data-page-empty">{t('authSubmitting')}</p> : dayMeals.length ? <div className="data-page-list">{dayMeals.map((meal) => <div className="data-page-row" key={meal.id}><span className="overview-meal-icon">{typeof meal.emoji === 'string' ? meal.emoji : '•'}</span><div className="data-page-row-main"><strong>{meal.name}</strong><small>{t(String(meal.mealType ?? 'snack'))} · {meal.time || dateLabel(meal.date)}</small></div><strong>{Number(meal.calories) || 0} kcal</strong><button type="button" onClick={() => void removeMeal(meal.id)}>{t('delete')}</button></div>)}</div> : <p className="data-page-empty">{t('noMeals')}</p>}</section>
-    <section className="data-page-card"><h2>{t('weightHistory')}</h2>{weights.loading ? <p className="data-page-empty">{t('authSubmitting')}</p> : weights.records.length ? <div className="data-page-list">{weights.records.slice().sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? ''))).map((entry) => <div className="data-page-row" key={entry.id}><div className="data-page-row-main"><strong>{entry.weight} kg</strong><small>{dateLabel(entry.date)}</small></div><button type="button" onClick={() => void removeWeight(entry.id)}>{t('delete')}</button></div>)}</div> : <p className="data-page-empty">{t('noWeightEntries')}</p>}</section>
-  </div></AppLayout>;
+type Meal = Record<string, unknown> & { id:string; date?:string; calories?:number; protein?:number; carbohydrates?:number; fat?:number; name?:string; mealType?:string };
+type Weight = Record<string,unknown> & { id:string; date?:string; weight?:number };
+const dayKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+export default function NutritionOverviewPage(){
+ const {i18n}=useTranslation(); const tr=i18n.resolvedLanguage?.startsWith('tr');
+ const meals=useUserRecords<Meal>('meals'), weights=useUserRecords<Weight>('weightEntries');
+ const [target,setTarget]=useState(()=>Number(localStorage.getItem('nutritionDailyTarget')||2000)); const [editing,setEditing]=useState(false);
+ const todays=meals.records.filter(m=>m.date===dayKey()); const sum=(key:'calories'|'protein'|'carbohydrates'|'fat')=>todays.reduce((n,m)=>n+(Number(m[key])||0),0);
+ const lastWeight=weights.records.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0]; const consumed=sum('calories');
+ const saveTarget=(e:FormEvent)=>{e.preventDefault();localStorage.setItem('nutritionDailyTarget',String(target));setEditing(false)};
+ const date=new Intl.DateTimeFormat(tr?'tr-TR':'en-US',{dateStyle:'full'}).format(new Date());
+ return <AppLayout activePage="nutrition" pageTitle={tr?'Beslenme':'Nutrition'}><div className="nutrition-page"><header className="nutrition-header"><p>{date}</p><a className="nutrition-action" href="/nutrition/food-diary">{tr?'Besin ekle':'Add food'}</a></header><NutritionTabs active="overview"/>
+ {(Boolean(meals.error||weights.error)&&<p className="data-page-error">{tr?'Veriler yüklenemedi.':'Could not load records.'}</p>)}
+ <div className="nutrition-grid"><section className="nutrition-card nutrition-stat"><span>{tr?'Günlük kalori hedefi':'Daily Calorie Target'}</span><strong>{target} kcal</strong><button className="nutrition-action" onClick={()=>setEditing(!editing)}>{tr?'Hedefi düzenle':'Edit target'}</button>{editing&&<form className="nutrition-form" onSubmit={saveTarget}><label>{tr?'Kalori hedefi':'Daily target'}<input type="number" min="1" value={target} onChange={e=>setTarget(Number(e.target.value))}/></label><button>{tr?'Kaydet':'Save'}</button></form>}</section><section className="nutrition-card nutrition-stat"><span>{tr?'Alınan kalori':'Consumed Calories'}</span><strong>{consumed} kcal</strong><small>{todays.length} {tr?'besin kaydı':'food entries'}</small></section><section className="nutrition-card nutrition-stat"><span>{tr?'Kalan kalori':'Remaining Calories'}</span><strong>{Math.max(0,target-consumed)} kcal</strong><small>{consumed>target?(tr?'Hedef aşıldı':'Target exceeded'):tr?'Günlük hedef':'Daily target'}</small></section></div>
+ <div className="nutrition-grid"><section className="nutrition-card"><h2>{tr?'Kalori ilerlemesi':'Calorie Progress'}</h2><div className="nutrition-progress" style={{'--progress':`${Math.min(100,target?consumed/target*100:0)}%`} as React.CSSProperties}><div><strong>{Math.round(target?consumed/target*100:0)}%</strong><span>{tr?'tamamlandı':'complete'}</span></div></div></section><section className="nutrition-card"><h2>{tr?'Makro besinler':'Macronutrients'}</h2><div className="nutrition-macros"><div><small>Protein</small><strong>{sum('protein')} g</strong></div><div><small>{tr?'Karbonhidrat':'Carbohydrates'}</small><strong>{sum('carbohydrates')} g</strong></div><div><small>{tr?'Yağ':'Fat'}</small><strong>{sum('fat')} g</strong></div></div></section><section className="nutrition-card"><h2>{tr?'Kilo bilgisi':'Weight'}</h2><strong>{lastWeight?.weight??'—'} {lastWeight?.weight?'kg':''}</strong><p className="nutrition-muted">{lastWeight?.date|| (tr?'Henüz kilo kaydı yok':'No weight entries yet')}</p><a href="/nutrition/history">{tr?'Geçmişi gör →':'View history →'}</a></section></div>
+ <section className="nutrition-card"><h2>{tr?'Günlük beslenme özeti':'Daily nutrition summary'}</h2>{todays.length?<div className="nutrition-list">{todays.slice(0,6).map(m=><div className="nutrition-row" key={m.id}><div className="nutrition-row-main"><strong>{m.name|| (tr?'Besin':'Food')}</strong><small>{m.mealType||''}</small></div><strong>{Number(m.calories)||0} kcal</strong></div>)}</div>:<p className="nutrition-muted">{tr?'Bugün henüz besin eklenmedi.':'No foods logged today yet.'}</p>}</section></div></AppLayout>
 }
