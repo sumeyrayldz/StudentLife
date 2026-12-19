@@ -36,4 +36,6 @@
   .budget-pagination { align-items: flex-start; flex-direction: column; }
   .budget-modal { padding: 18px; }
 }
-.transaction-page-actions { display: flex; justify-content: flex-end; margin-bottom: -5px; }
+.transaction-page-actions { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.budget-action-button.budget-add-transaction-button { border: 1px solid #cfc7fb; background: #fff; color: #6040c7; }
+.budget-action-button.budget-add-transaction-button:hover { background: #f5f2ff; }

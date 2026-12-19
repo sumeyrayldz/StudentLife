@@ -3,19 +3,14 @@ import { useTranslation } from 'react-i18next';
 import AppLayout from '../../components/AppLayout';
 import { useUserRecords } from '../../hooks/useUserRecords';
 import { transactionDescription, type BudgetTransaction } from './budget-data';
+import { CategoryIcon, type CategoryIconName } from './CategoryIcon';
+import { categoryDefinitions, categoryKeyForLimit } from './category-utils';
 import './budget-page.css';
 
 type IconName = 'wallet' | 'income' | 'expense' | 'coins' | 'calendar' | 'distribution' | 'chart' | 'list' | 'target' | 'food' | 'bus' | 'home' | 'game' | 'bell' | 'user' | 'chevron' | 'arrow';
-type Category = { key: string; amount: number; color: string; icon: 'food' | 'bus' | 'home' | 'game' | 'coins'; limit: number };
+type Category = { key: string; amount: number; color: string; icon: CategoryIconName; limit: number };
 const BudgetSettingsPage = lazy(() => import('./budgetSettings_page'));
 const TransactionPage = lazy(() => import('./transaction_page'));
-const categoryDefaults = [
-  { key: 'foodAndBeverage', color: '#7653d5', icon: 'food' as const },
-  { key: 'transportation', color: '#4e9cf4', icon: 'bus' as const },
-  { key: 'housing', color: '#58c68c', icon: 'home' as const },
-  { key: 'entertainment', color: '#ffcc48', icon: 'game' as const },
-  { key: 'other', color: '#f17aa8', icon: 'coins' as const },
-];
 const categoryLabel = (key: string, t: (value: string) => string) => key.startsWith('custom:') ? key.slice('custom:'.length) : t(key);
 
 function Icon({ name }: { name: IconName }) {
@@ -100,10 +95,11 @@ export default function BudgetPage() {
   const categories = useMemo<Category[]>(() => {
     const totals = new Map<string, number>();
     monthRows.filter((item) => item.type === 'expense').forEach((item) => totals.set(item.category, (totals.get(item.category) ?? 0) + Math.abs(Number(item.amount) || 0)));
-    const keys = new Set([...categoryDefaults.map((item) => item.key), ...Object.keys(savedLimits), ...totals.keys()]);
+    const keys = new Set([...categoryDefinitions.map((item) => item.key), ...Object.keys(savedLimits), ...totals.keys()]);
     return [...keys].filter((key) => savedLimits[key] !== -1).map((key) => {
-      const base = categoryDefaults.find((item) => item.key === key) ?? { color: '#a65ce8', icon: 'coins' as const };
-      return { key, amount: totals.get(key) ?? 0, limit: savedLimits[key] ?? 0, ...base };
+      const canonicalKey = categoryKeyForLimit(key);
+      const base = categoryDefinitions.find((item) => item.key === canonicalKey) ?? { color: '#a65ce8', icon: 'coins' as const };
+      return { ...base, key, amount: totals.get(key) ?? 0, limit: savedLimits[key] ?? 0 };
     });
   }, [monthRows, savedLimits]);
   const saveBudgetSettings = useCallback((monthlyBudget: number, categoryLimits: Record<string, number>) => {
@@ -132,12 +128,12 @@ export default function BudgetPage() {
           </div>
           <div className="budget-details-grid">
             <section className="budget-panel budget-transactions-panel"><div className="budget-panel-heading"><h2><Icon name="list" />{t('recentTransactions')}</h2><button className="budget-text-link" type="button" onClick={() => setSection('transactions')}>{t('seeAll')} <Icon name="arrow" /></button></div><div className="budget-table-scroll"><table className="budget-transactions-table"><thead><tr><th>{t('date')}</th><th>{t('description')}</th><th>{t('category')}</th><th>{t('type')}</th><th>{t('amount')}</th></tr></thead><tbody>{monthRows.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4).map((item) => <tr key={item.id}><td>{date(item.date)}</td><td className="transaction-description">{transactionDescription(item.description, t)}</td><td>{categoryLabel(item.category, t)}</td><td><span className={`transaction-type ${item.type}`}>{t(item.type)}</span></td><td className={`transaction-amount ${item.type}`}>{item.amount > 0 ? '+' : '−'}{money(item.amount)}</td></tr>)}</tbody></table>{monthRows.length === 0 && <p className="app-data-empty">{t('noTransactions')}</p>}</div></section>
-            <section className="budget-panel budget-limits-panel"><div className="budget-panel-heading"><h2><Icon name="target" />{t('categoryLimits')}</h2><button className="budget-text-link" type="button" onClick={() => setSection('settings')}>{t('adjust')} <Icon name="arrow" /></button></div><div className="budget-limit-list">{categories.filter((item) => item.limit > 0).slice(0, 4).map((item) => { const percent = Math.min(100, Math.round(item.amount / item.limit * 100)); return <div className="budget-limit-row" key={item.key}><span className={`budget-limit-icon ${item.key}`}><Icon name={item.icon} /></span><span className="budget-limit-name">{categoryLabel(item.key, t)}</span><div className="budget-limit-progress-group"><span>{money(item.amount)} / {money(item.limit)}</span><div className="budget-limit-track"><i style={{ width: `${percent}%`, backgroundColor: item.color }} /></div></div><strong className="budget-limit-percent">{percent}%</strong></div>; })}{categories.every((item) => item.limit <= 0) && <p className="app-data-empty">{t('noCategoryLimits')}</p>}</div></section>
+            <section className="budget-panel budget-limits-panel"><div className="budget-panel-heading"><h2><Icon name="target" />{t('categoryLimits')}</h2><button className="budget-text-link" type="button" onClick={() => setSection('settings')}>{t('adjust')} <Icon name="arrow" /></button></div><div className="budget-limit-list">{categories.filter((item) => item.limit > 0).slice(0, 4).map((item) => { const percent = Math.min(100, Math.round(item.amount / item.limit * 100)); return <div className="budget-limit-row" key={item.key}><span className={`budget-limit-icon ${item.key}`} style={{ color: item.color, backgroundColor: `${item.color}20` }}><CategoryIcon icon={item.icon} /></span><span className="budget-limit-name">{categoryLabel(item.key, t)}</span><div className="budget-limit-progress-group"><span>{money(item.amount)} / {money(item.limit)}</span><div className="budget-limit-track"><i style={{ width: `${percent}%`, backgroundColor: item.color }} /></div></div><strong className="budget-limit-percent">{percent}%</strong></div>; })}{categories.every((item) => item.limit <= 0) && <p className="app-data-empty">{t('noCategoryLimits')}</p>}</div></section>
           </div>
         </>}
       </>}
       {section === 'transactions' && <Suspense fallback={<p>{t('authSubmitting')}</p>}><TransactionPage rows={rows} monthlyBudget={savedLimit} categories={categories.map((item) => item.key)} monthKey={monthKey} /></Suspense>}
-      {section === 'settings' && <Suspense fallback={<p>{t('authSubmitting')}</p>}><BudgetSettingsPage monthlyBudget={savedLimit} categoryLimits={savedLimits} categories={categories} onSave={saveBudgetSettings} totalSpent={expenses} savedAlerts={savedAlerts} /></Suspense>}
+      {section === 'settings' && <Suspense fallback={<p>{t('authSubmitting')}</p>}><BudgetSettingsPage monthlyBudget={savedLimit} categoryLimits={savedLimits} categories={categories} onSave={saveBudgetSettings} totalSpent={expenses} savedAlerts={savedAlerts} monthKey={monthKey} /></Suspense>}
     </div>
   </div></AppLayout>;
 }

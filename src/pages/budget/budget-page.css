@@ -99,7 +99,7 @@
 .transaction-amount.income { color: #219253; }
 .budget-limit-list { display: grid; margin-top: 12px; }
 .budget-limit-row { display: grid; min-height: 53px; grid-template-columns: 42px minmax(70px, 0.8fr) minmax(100px, 1.4fr) 48px; align-items: center; gap: 9px; border-top: 1px solid #e9eaf2; }
-.budget-limit-icon { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 12px; background: #efebff; color: #5c41c5; }
+.budget-limit-icon { display: grid; width: 39px; height: 39px; place-items: center; border-radius: 12px; background: #efebff; color: #5c41c5; }
 .budget-limit-icon svg { width: 21px; height: 21px; }
 .budget-limit-icon.entertainment { background: #fff5d8; color: #c58b03; }
 .budget-limit-name { overflow: hidden; color: #303653; font-size: 0.78rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
