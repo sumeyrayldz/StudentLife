@@ -16,6 +16,7 @@ import StudyOverviewPage from './pages/study/overview_page';
 import CoursesPage from './pages/study/courses_page';
 import StudyTimerPage from './pages/study/timer_page';
 import ReportsPage from './pages/reports/reports_page';
+import SettingsPage from './pages/settings/settings_page';
 
 function ProtectedApp({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(auth?.currentUser ?? null);
@@ -52,6 +53,7 @@ function App() {
   if (currentPath === '/study-planner/courses') return <ProtectedApp><CoursesPage /></ProtectedApp>;
   if (currentPath === '/study-planner/timer') return <ProtectedApp><StudyTimerPage /></ProtectedApp>;
   if (currentPath === '/reports') return <ProtectedApp><ReportsPage /></ProtectedApp>;
+  if (currentPath === '/settings') return <ProtectedApp><SettingsPage /></ProtectedApp>;
   if (currentPath === '/login') return <LoginPage />;
   return <RegisterPage />;
 }

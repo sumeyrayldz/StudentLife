@@ -76,7 +76,9 @@ export default function BudgetPage() {
   const [savedLimits, setSavedLimits] = useState<Record<string, number>>({});
   const lang = i18n.resolvedLanguage?.startsWith('tr') ? 'tr' : 'en';
   const locale = lang === 'tr' ? 'tr-TR' : 'en-US';
-  const money = (value: number) => `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.abs(value))} ₺`;
+  const settingsRecord = settingsData.records.find((item) => item.id === 'current');
+  const currency = String(settingsRecord?.currency || localStorage.getItem('studentlife-currency') || 'TRY');
+  const money = (value: number) => new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(Math.abs(value));
   const date = (value: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`));
   const currentMonth = new Date();
   const displayedMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + monthOffset, 1);
@@ -132,8 +134,8 @@ export default function BudgetPage() {
           </div>
         </>}
       </>}
-      {section === 'transactions' && <Suspense fallback={<p>{t('authSubmitting')}</p>}><TransactionPage rows={rows} monthlyBudget={savedLimit} categories={categories.map((item) => item.key)} monthKey={monthKey} /></Suspense>}
-      {section === 'settings' && <Suspense fallback={<p>{t('authSubmitting')}</p>}><BudgetSettingsPage monthlyBudget={savedLimit} categoryLimits={savedLimits} categories={categories} onSave={saveBudgetSettings} totalSpent={expenses} savedAlerts={savedAlerts} monthKey={monthKey} /></Suspense>}
+      {section === 'transactions' && <Suspense fallback={<p>{t('authSubmitting')}</p>}><TransactionPage rows={rows} monthlyBudget={savedLimit} categories={categories.map((item) => item.key)} monthKey={monthKey} currency={currency} /></Suspense>}
+      {section === 'settings' && <Suspense fallback={<p>{t('authSubmitting')}</p>}><BudgetSettingsPage monthlyBudget={savedLimit} categoryLimits={savedLimits} categories={categories} onSave={saveBudgetSettings} totalSpent={expenses} savedAlerts={savedAlerts} monthKey={monthKey} currencyCode={currency} /></Suspense>}
     </div>
   </div></AppLayout>;
 }

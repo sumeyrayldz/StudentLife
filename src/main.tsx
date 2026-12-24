@@ -4,6 +4,8 @@ import './i18n';
 import App from './App';
 import './styles/global.css';
 
+localStorage.removeItem('studentlife-theme');
+delete document.documentElement.dataset.theme;
 const rootElement = document.getElementById('root');
 
 if (!rootElement) {

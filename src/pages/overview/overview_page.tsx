@@ -72,7 +72,7 @@ export default function OverviewPage() {
   const settings = budgetSettings.records.find((item) => item.id === 'current');
   const monthlyBudget = Number(settings?.monthlyBudget ?? 0);
   const dailyCalorieGoal = Number(settings?.dailyCalorieGoal ?? 0);
-  const dailyStudyGoal = Number(settings?.dailyStudyGoalMinutes ?? 0);
+  const dailyStudyGoal = Number(settings?.dailyStudyGoalMinutes ?? 0) || Math.round(Number(settings?.weeklyStudyGoalMinutes ?? 0) / 7);
   const currentMonthTransactions = transactions.records.filter((item) => typeof item.date === 'string' && item.date.startsWith(todayKey.slice(0, 7)));
   const monthExpenses = currentMonthTransactions.filter((item) => item.type === 'expense').reduce((sum, item) => sum + Math.abs(Number(item.amount) || 0), 0);
   const remaining = Math.max(0, monthlyBudget - monthExpenses);
@@ -100,7 +100,8 @@ export default function OverviewPage() {
   const recentSessions = [...todaysSessions].sort((a, b) => textValue(a, 'startTime').localeCompare(textValue(b, 'startTime'))).slice(0, 3);
   const loading = transactions.loading || budgetSettings.loading || meals.loading || sessions.loading || tasksData.loading || goalsData.loading;
   const error = transactions.error || budgetSettings.error || meals.error || sessions.error || tasksData.error || goalsData.error;
-  const money = (amount: number) => `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(amount)} ₺`;
+  const currency = String(settings?.currency || localStorage.getItem('studentlife-currency') || 'TRY');
+  const money = (amount: number) => new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
   const dateLabel = (value: unknown) => {
     const date = asDate(value);
     return date ? new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(date) : '';

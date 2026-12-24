@@ -16,6 +16,7 @@ type Props = {
   totalSpent: number;
   savedAlerts: AlertSettings;
   monthKey: string;
+  currencyCode: string;
 };
 
 function TrashIcon() {
@@ -31,7 +32,7 @@ function CurrencyIcon() {
 }
 
 
-export default function BudgetSettingsPage({ monthlyBudget, categoryLimits, categories, onSave, totalSpent, savedAlerts: incomingAlerts, monthKey }: Props) {
+export default function BudgetSettingsPage({ monthlyBudget, categoryLimits, categories, onSave, totalSpent, savedAlerts: incomingAlerts, monthKey, currencyCode }: Props) {
   const { t } = useTranslation();
   const [monthlyDraft, setMonthlyDraft] = useState(monthlyBudget);
   const [categoryDrafts, setCategoryDrafts] = useState(categoryLimits);
@@ -73,7 +74,7 @@ export default function BudgetSettingsPage({ monthlyBudget, categoryLimits, cate
   const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const showCurrentMonthWarning = monthKey === currentMonthKey && overLimitRows.length > 0;
 
-  const currency = (value: number) => `₺${new Intl.NumberFormat(t('english') === 'English' ? 'en-US' : 'tr-TR', { maximumFractionDigits: 0 }).format(value)}`;
+  const currency = (value: number) => new Intl.NumberFormat(t('english') === 'English' ? 'en-US' : 'tr-TR', { style: 'currency', currency: currencyCode, maximumFractionDigits: 0 }).format(value);
   const percentage = monthlyDraft > 0 ? Math.min(100, Math.round((totalSpent / monthlyDraft) * 100)) : 0;
   const hasChanges = monthlyDraft !== monthlyBudget || JSON.stringify(categoryDrafts) !== JSON.stringify(categoryLimits) || JSON.stringify(alerts) !== JSON.stringify(savedAlerts);
 

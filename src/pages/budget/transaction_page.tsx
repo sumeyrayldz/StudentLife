@@ -12,6 +12,7 @@ type Props = {
   monthlyBudget: number;
   categories: string[];
   monthKey: string;
+  currency: string;
 };
 
 type SortField = 'date' | 'description' | 'category' | 'type' | 'amount';
@@ -34,7 +35,7 @@ function TrashIcon() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" /></svg>;
 }
 
-export default function TransactionPage({ rows, monthlyBudget, categories, monthKey }: Props) {
+export default function TransactionPage({ rows, monthlyBudget, categories, monthKey, currency }: Props) {
   const { t, i18n } = useTranslation();
   const [search, setSearch] = useState('');
   const today = new Date();
@@ -64,7 +65,7 @@ export default function TransactionPage({ rows, monthlyBudget, categories, month
   }, [monthKey]);
   const locale = i18n.resolvedLanguage?.startsWith('tr') ? 'tr-TR' : 'en-US';
   const categoryLabel = (key: string) => key.startsWith('custom:') ? key.slice('custom:'.length) : t(key);
-  const money = (value: number) => `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.abs(value))} ₺`;
+  const money = (value: number) => new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(Math.abs(value));
   const formatDate = (value: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`));
   const filteredRows = rows.map((row, index) => ({ row, index })).filter(({ row }) => `${row.description} ${categoryLabel(row.category)} ${t(row.type)}`.toLowerCase().includes(search.toLowerCase()) && (typeFilter === 'all' || row.type === typeFilter) && (categoryFilter === 'all' || row.category === categoryFilter) && (!dateFrom || row.date >= dateFrom) && (!dateTo || row.date <= dateTo)).sort((a, b) => {
     const left = a.row[sort.field]; const right = b.row[sort.field];

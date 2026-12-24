@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppLayout from '../../components/AppLayout';
 import { useUserRecords } from '../../hooks/useUserRecords';
+import { saveUserRecord } from '../../services/firestore_service';
 import NutritionTabs from './nutrition_tabs';
 import './nutrition.css';
 
@@ -10,11 +11,13 @@ type Weight = Record<string,unknown> & { id:string; date?:string; weight?:number
 const dayKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 export default function NutritionOverviewPage(){
  const {i18n}=useTranslation(); const tr=i18n.resolvedLanguage?.startsWith('tr');
- const meals=useUserRecords<Meal>('meals'), weights=useUserRecords<Weight>('weightEntries');
+ const meals=useUserRecords<Meal>('meals'), weights=useUserRecords<Weight>('weightEntries'), settings=useUserRecords<Record<string,unknown>>('budgetSettings');
  const [target,setTarget]=useState(()=>Number(localStorage.getItem('nutritionDailyTarget')||2000)); const [editing,setEditing]=useState(false);
  const todays=meals.records.filter(m=>m.date===dayKey()); const sum=(key:'calories'|'protein'|'carbohydrates'|'fat')=>todays.reduce((n,m)=>n+(Number(m[key])||0),0);
  const lastWeight=weights.records.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0]; const consumed=sum('calories');
- const saveTarget=(e:FormEvent)=>{e.preventDefault();localStorage.setItem('nutritionDailyTarget',String(target));setEditing(false)};
+ const savedSettings=settings.records.find(item=>item.id==='current');
+ useEffect(()=>{if(savedSettings&&savedSettings.dailyCalorieGoal!==undefined)setTarget(Number(savedSettings.dailyCalorieGoal)||0)},[savedSettings?.dailyCalorieGoal]);
+ const saveTarget=async(e:FormEvent)=>{e.preventDefault();localStorage.setItem('nutritionDailyTarget',String(target));try{await saveUserRecord('budgetSettings','current',{dailyCalorieGoal:target})}catch{}setEditing(false)};
  const date=new Intl.DateTimeFormat(tr?'tr-TR':'en-US',{dateStyle:'full'}).format(new Date());
  return <AppLayout activePage="nutrition" pageTitle={tr?'Beslenme':'Nutrition'}><div className="nutrition-page"><header className="nutrition-header"><p>{date}</p><a className="nutrition-action" href="/nutrition/food-diary">{tr?'Besin ekle':'Add food'}</a></header><NutritionTabs active="overview"/>
  {(Boolean(meals.error||weights.error)&&<p className="data-page-error">{tr?'Veriler yüklenemedi.':'Could not load records.'}</p>)}

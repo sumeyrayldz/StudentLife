@@ -31,7 +31,19 @@
 .app-topbar-popover p { margin: 5px 0 0; color: #626a84; font-size: .85rem; }
 .app-topbar-popover button { min-height: 36px; border: 0; border-radius: 8px; padding: 0 8px; background: transparent; color: #5036bd; cursor: pointer; font: inherit; text-align: left; }
 .app-topbar-popover button:hover { background: #f4f3fc; }
+.app-notification-popover { width: min(390px, calc(100vw - 30px)); max-height: min(620px, calc(100vh - 90px)); overflow: hidden; }
+.app-notification-list { display: grid; max-height: min(540px, calc(100vh - 160px)); gap: 8px; overflow-y: auto; padding-right: 3px; }
+.app-notification-row { display: grid; grid-template-columns: minmax(0, 1fr) 34px; align-items: center; gap: 8px; border: 1px solid #e8e8f0; border-radius: 10px; padding: 10px; background: #fff; }
+.app-notification-row.is-unread { border-color: #d9d2fa; background: #f8f6ff; }
+.app-notification-row p { margin: 0; color: #343954; font-size: .84rem; line-height: 1.4; }
+.app-notification-row small { display: block; margin-top: 6px; color: #82879c; font-size: .72rem; }
+.app-notification-status { display: inline-block; margin-top: 5px; border-radius: 20px; padding: 2px 7px; background: #f0f0f4; color: #777c92; font-size: .66rem; }
+.app-notification-row.is-unread .app-notification-status { background: #eee9ff; color: #5d49b8; }
+.app-notification-row button { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid #e5e2f1; border-radius: 8px; background: #fff; color: #604fc0; cursor: pointer; font-size: 1rem; }
+.app-notification-empty { margin: 0; padding: 16px 5px 6px; color: #777d94; font-size: .84rem; }
 .app-language-menu { width: 160px; }
+.app-language-menu button { display: flex; align-items: center; gap: 9px; }
+.app-language-flag { display: inline-block; width: 20px; height: 14px; flex: 0 0 20px; border: 1px solid #00000018; border-radius: 2px; object-fit: cover; }
 .app-main.overview-main > .app-topbar, .app-main.budget-main > .app-topbar { margin: 0; }
 .app-page-title { margin: 0; color: #171c45; font-size: clamp(1.6rem, 2.4vw, 2.2rem); letter-spacing: -0.035em; }
 .app-mobile-header, .app-menu-toggle { display: none; }
