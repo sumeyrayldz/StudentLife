@@ -39,6 +39,9 @@
 .nutrition-food-option:last-child { border-bottom:0; }
 .nutrition-food-option > span:last-child { flex:none; border-radius:8px; padding:8px 10px; background:#eee8ff; color:#6335c4; }
 .nutrition-food-option:disabled { opacity:.6; cursor:wait; }
+.nutrition-food-option.is-selected > span:last-child { background:#7747d3; color:#fff; }
+.nutrition-add-meal { width:100%; min-height:44px; margin-top:14px; border:0; border-radius:10px; padding:10px 14px; background:#7747d3; color:#fff; font:inherit; font-weight:700; cursor:pointer; }
+.nutrition-add-meal:disabled { opacity:.6; cursor:wait; }
 .nutrition-progress { display:grid; place-items:center; width:168px; height:168px; margin:auto; border-radius:50%; background:conic-gradient(#7747d3 var(--progress),#eee8ff 0); }
 .nutrition-progress > div { display:grid; place-items:center; align-content:center; gap:4px; width:136px; height:136px; border-radius:50%; background:white; }
 .nutrition-progress strong { font-size:1.55rem; }
