@@ -10,6 +10,7 @@ import NutritionPage from './pages/nutrition/nutrition_page';
 import FoodDiaryPage from './pages/nutrition/foodDiary_page';
 import MyFoodsPage from './pages/nutrition/myFoods_page';
 import NutritionHistoryPage from './pages/nutrition/nutritionHistory_page';
+import NutritionGoalsPage from './pages/nutrition/nutritionGoals_page';
 import StudyPlannerPage from './pages/study/studyPlanner_page';
 import TasksPage from './pages/study/tasks_page';
 import StudyOverviewPage from './pages/study/overview_page';
@@ -46,6 +47,7 @@ function App() {
   if (currentPath === '/nutrition') return <ProtectedApp><NutritionPage /></ProtectedApp>;
   if (currentPath === '/nutrition/food-diary') return <ProtectedApp><FoodDiaryPage /></ProtectedApp>;
   if (currentPath === '/nutrition/my-foods') return <ProtectedApp><MyFoodsPage /></ProtectedApp>;
+  if (currentPath === '/nutrition/goals') return <ProtectedApp><NutritionGoalsPage /></ProtectedApp>;
   if (currentPath === '/nutrition/history') return <ProtectedApp><NutritionHistoryPage /></ProtectedApp>;
   if (currentPath === '/study-planner') return <ProtectedApp><StudyOverviewPage /></ProtectedApp>;
   if (currentPath === '/study-planner/schedule') return <ProtectedApp><StudyPlannerPage /></ProtectedApp>;

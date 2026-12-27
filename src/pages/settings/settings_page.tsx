@@ -8,7 +8,7 @@ import { useUserRecords } from '../../hooks/useUserRecords';
 import { saveUserProfile, saveUserRecord, updateUserRecord } from '../../services/firestore_service';
 import './settings-page.css';
 
-type SettingsRecord = Record<string, unknown> & { id: string; monthlyBudget?: number; dailyCalorieGoal?: number; weeklyStudyGoalMinutes?: number; currency?: string };
+type SettingsRecord = Record<string, unknown> & { id: string; monthlyBudget?: number; dailyCalorieGoal?: number; weeklyStudyGoalMinutes?: number; currency?: string; birthDate?: string; gender?: string; heightMeters?: number };
 type Course = Record<string, unknown> & { id: string; name?: string; title?: string; weeklyTarget?: number };
 function SettingsSectionIcon({ kind }: { kind: 'profile' | 'tune' | 'goals' }) {
   const paths = {
@@ -24,6 +24,7 @@ export default function SettingsPage() {
   const stored = useUserRecords<SettingsRecord>('budgetSettings');
   const courses = useUserRecords<Course>('courses');
   const [fullName, setFullName] = useState(auth?.currentUser?.displayName ?? '');
+  const [birthDate, setBirthDate] = useState(''); const [gender, setGender] = useState(''); const [heightMeters, setHeightMeters] = useState('');
   const [monthlyBudget, setMonthlyBudget] = useState('');
   const [dailyCalorieGoal, setDailyCalorieGoal] = useState('');
   const [weeklyStudyGoalHours, setWeeklyStudyGoalHours] = useState('');
@@ -42,6 +43,7 @@ export default function SettingsPage() {
       setDailyCalorieGoal(String(Number(record.dailyCalorieGoal) || Number(localStorage.getItem('nutritionDailyTarget')) || 0));
       setWeeklyStudyGoalHours(String((Number(record.weeklyStudyGoalMinutes) || 0) / 60));
       setCurrency(String(record.currency || localStorage.getItem('studentlife-currency') || 'TRY'));
+      setBirthDate(String(record.birthDate ?? '')); setGender(String(record.gender ?? '')); setHeightMeters(String(record.heightMeters ?? ''));
     }
   }, [record]);
   useEffect(() => {
@@ -60,6 +62,7 @@ export default function SettingsPage() {
       const cleanName = fullName.trim();
       await updateProfile(user, { displayName: cleanName });
       await saveUserProfile({ uid: user.uid, displayName: cleanName, email: user.email });
+      await saveUserRecord('budgetSettings', 'current', { birthDate: birthDate || null, gender, heightMeters: heightMeters ? Number(heightMeters) : null });
       setNotice(labels.profileSaved);
     } catch { setError(labels.saveError); } finally { setSaving(false); }
   };
@@ -104,6 +107,11 @@ export default function SettingsPage() {
           <form className="settings-form" onSubmit={(event) => void saveProfile(event)}>
             <label>{labels.fullName}<input required value={fullName} onChange={(event) => setFullName(event.target.value)} /></label>
             <label>{labels.email}<input type="email" value={auth?.currentUser?.email ?? ''} readOnly /></label>
+            <div className="settings-profile-details">
+              <label>{tr ? 'Doğum tarihi' : 'Date of birth'}<input type="date" max={new Date().toISOString().slice(0, 10)} value={birthDate} onChange={event => setBirthDate(event.target.value)} /></label>
+              <label>{tr ? 'Cinsiyet' : 'Gender'}<select value={gender} onChange={event => setGender(event.target.value)}><option value="">{tr ? 'Seçin' : 'Select'}</option><option value="female">{tr ? 'Kadın' : 'Female'}</option><option value="male">{tr ? 'Erkek' : 'Male'}</option></select></label>
+              <label>{tr ? 'Boy (metre)' : 'Height (meters)'}<input type="number" min="0.5" max="2.7" step="0.01" value={heightMeters} onChange={event => setHeightMeters(event.target.value)} /></label>
+            </div>
             <div className="settings-actions"><button className="settings-secondary-button" type="button" onClick={() => void resetPassword()}>{labels.changePassword}</button><button className="settings-danger-button" type="button" onClick={async () => { const { logoutFromApp } = await import('../../services/auth_service'); await logoutFromApp(); window.location.assign('/login'); }}>{labels.logOut}</button><button className="settings-primary-button" type="submit" disabled={saving}>{saving ? t('authSubmitting') : labels.save}</button></div>
             {statusSection === 'profile' && notice && <p className="settings-notice" role="status">{notice}</p>}{statusSection === 'profile' && error && <p className="data-page-error" role="alert">{error}</p>}
           </form>
