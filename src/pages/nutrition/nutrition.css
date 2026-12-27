@@ -46,6 +46,53 @@
 .nutrition-current-weight > small { color:#747991; font-size:.78rem; }
 .nutrition-required-label { color:#c43c45; font-size:.78rem; font-weight:750; }
 .nutrition-bmi-summary > div:last-child strong { margin-left:auto; font-size:.9rem; }
+.nutrition-custom-calories input:disabled { cursor:not-allowed; opacity:.6; background:#f1f2f6; }
+.nutrition-daily-target-summary { display:grid; gap:8px; border-top:1px solid #eff0f5; padding-top:14px; }
+.nutrition-daily-target-summary p { margin:0; color:#737891; font-size:.86rem; }
+.nutrition-daily-target-summary strong { color:#303653; font-size:.95rem; }
+.nutrition-calorie-alert { display:grid; gap:10px; border:1px solid; border-radius:15px; padding:16px; }
+.nutrition-calorie-alert h3 { display:flex; align-items:center; gap:10px; margin:0; font-size:1.05rem; }
+.nutrition-calorie-alert p { margin:0; line-height:1.5; }
+.nutrition-calorie-alert.is-rejected { border-color:#df626b; background:#fffafa; color:#b4232d; }
+.nutrition-calorie-alert.is-caution { border-color:#dfa927; background:#fffaf0; color:#805b1b; }
+.nutrition-calorie-alert > div { display:flex; flex-wrap:wrap; gap:9px; margin-top:3px; }
+.nutrition-calorie-alert button { min-height:38px; border:1px solid currentColor; border-radius:8px; padding:0 12px; background:transparent; color:inherit; cursor:pointer; font:inherit; font-size:.86rem; font-weight:700; }
+.nutrition-history-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.nutrition-weight-chart { display:grid; gap:6px; }
+.nutrition-weight-chart svg { width:100%; height:180px; overflow:visible; }
+.nutrition-weight-chart-labels { display:flex; justify-content:space-between; color:#737891; font-size:.8rem; }
+.nutrition-single-weight { display:grid; gap:5px; padding:14px 0; }
+.nutrition-single-weight strong { font-size:1.5rem; }
+.nutrition-single-weight span { color:#737891; }
+.nutrition-overview-card { display:grid; gap:0; }
+.nutrition-overview-card > h2 { margin:0; padding-bottom:18px; }
+.nutrition-overview-top-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; border-bottom:1px solid #ececf3; padding:0 0 18px; }
+.nutrition-overview-top-stats > div { display:grid; align-content:start; gap:6px; }
+.nutrition-overview-top-stats span,.nutrition-overview-section-head > span,.nutrition-overview-macros span,.nutrition-goal-progress-values span { color:#737891; font-size:.85rem; }
+.nutrition-overview-top-stats strong { font-size:1.35rem; }
+.nutrition-overview-top-stats strong small { font-size:.8rem; font-weight:500; }
+.nutrition-inline-action { justify-self:start; border:0; padding:3px 0; background:none; color:#6335c4; cursor:pointer; font:inherit; font-size:.8rem; font-weight:650; }
+.nutrition-overview-top-stats .nutrition-form { grid-template-columns:1fr; }
+.nutrition-overview-section { display:grid; gap:12px; border-bottom:1px solid #ececf3; padding:18px 0; }
+.nutrition-overview-section h3 { margin:0; font-size:1.03rem; }
+.nutrition-overview-section-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.nutrition-overview-section-head h3 { margin:0; }
+.nutrition-overview-section > strong { font-size:1.45rem; }
+.nutrition-overview-track { height:9px; overflow:hidden; border-radius:99px; background:#e8e8ed; }
+.nutrition-overview-track i { display:block; height:100%; border-radius:inherit; background:#8050d8; }
+.nutrition-overview-macros { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.nutrition-overview-macros > div { display:grid; gap:5px; }
+.nutrition-overview-macros strong { font-size:1.03rem; }
+.nutrition-goal-progress-values { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.nutrition-goal-progress-values > div { display:grid; gap:5px; }
+.nutrition-goal-progress-values > span { color:#6335c4; font-size:1.2rem; }
+.nutrition-goal-progress-meta { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 16px; color:#737891; font-size:.81rem; }
+.nutrition-estimated-overview { border-bottom:0; }
+.nutrition-estimated-overview > strong { color:#159556; font-size:1.5rem; }
+.nutrition-estimated-overview > strong.is-gain { color:#bd6d17; }
+.nutrition-estimated-overview > span,.nutrition-estimated-overview > small { color:#737891; }
+@media(max-width:850px){.nutrition-history-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.nutrition-history-metrics{grid-template-columns:1fr}.nutrition-overview-top-stats{grid-template-columns:1fr}.nutrition-overview-section-head{align-items:flex-start;flex-direction:column}}
 .nutrition-goals-form { display:grid; gap:18px; }
 .nutrition-goals-form > h2 { margin:0; }
 .nutrition-goals-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
