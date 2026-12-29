@@ -39,7 +39,7 @@ export default function NutritionHistoryPage() {
   const estimatedChange = tdee === null || !hasRecentMealRecords ? null : ((weeklyAverage - tdee) * 7) / 7700;
   const targetWeight = Number(profile?.targetWeight); const remaining = targetWeight > 0 && currentWeight > 0 ? Math.abs(currentWeight - targetWeight) : null;
   const maxCalories = Math.max(1, ...sevenDays.map(day => day.calories));
-  const graphWeights = sortedWeights.slice(-12); const minWeight = Math.min(...graphWeights.map(item => Number(item.weight))); const maxWeight = Math.max(...graphWeights.map(item => Number(item.weight)));
+  const graphWeights = weightsByEntry.slice(-12); const minWeight = Math.min(...graphWeights.map(item => Number(item.weight))); const maxWeight = Math.max(...graphWeights.map(item => Number(item.weight)));
   const points = graphWeights.map((item, index) => `${graphWeights.length === 1 ? 200 : 20 + index * (360 / (graphWeights.length - 1))},${105 - ((Number(item.weight) - minWeight) / (maxWeight - minWeight || 1)) * 75}`).join(' ');
   const addWeight = async (event: FormEvent) => { event.preventDefault(); await createUserRecord('weightEntries', { weight: Number(weight), date: weightDate }); setWeight(''); setWeightDate(todayKey()); };
   return <AppLayout activePage="nutrition" pageTitle={tr ? 'Beslenme' : 'Nutrition'}><div className="nutrition-page">

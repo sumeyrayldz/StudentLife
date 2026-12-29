@@ -57,7 +57,8 @@ export default function NutritionGoalsPage() {
   const dailyAdjustment = daysToTarget > 0 && Number.isFinite(targetDelta) ? (targetDelta * 7700) / daysToTarget : 0;
   const calculatedRecommendation = tdee === null ? null : goalType === 'maintain' ? tdee : tdee + dailyAdjustment;
   const roundedRecommendation = calculatedRecommendation === null ? null : Math.round(calculatedRecommendation);
-  const belowMinimumCalories = roundedRecommendation !== null && ((profile?.gender === 'female' && roundedRecommendation < 1200) || (profile?.gender === 'male' && roundedRecommendation < 1500));
+  const minimumCalories = profile?.gender === 'female' ? 1200 : 1500;
+  const belowMinimumCalories = roundedRecommendation !== null && roundedRecommendation < minimumCalories;
   const femaleLowCalorieWarning = profile?.gender === 'female' && roundedRecommendation !== null && roundedRecommendation >= 1200 && roundedRecommendation < 1500;
   const weeklyGoalChange = daysToTarget > 0 && currentWeight > 0 ? Math.abs(targetDelta) / daysToTarget * 7 : 0;
   const directionMatches = goalType === 'maintain' || (goalType === 'lose' && targetDelta < 0) || (goalType === 'gain' && targetDelta > 0);
@@ -70,7 +71,9 @@ export default function NutritionGoalsPage() {
     (goalType !== 'maintain' && (weeklyGoalChange > 0.9 || Math.abs(dailyAdjustment) > 1000 || (calculatedRecommendation !== null && calculatedRecommendation < 0)));
   const recommendation = estimateBlocked || calculatedRecommendation === null ? null : Math.round(calculatedRecommendation);
   const appliedCalories = useRecommended && recommendation !== null ? recommendation : Number(customCalories) || Number(profile?.dailyCalorieGoal) || 0;
-  const estimatedWeeklyChange = tdee !== null && appliedCalories > 0 ? ((appliedCalories - tdee) * 7) / 7700 : null;
+  const estimatedWeeklyChange = goalType !== 'maintain' && daysToTarget > 0 && currentWeight > 0 && Number.isFinite(targetDelta)
+    ? (targetDelta / daysToTarget) * 7
+    : tdee !== null && appliedCalories > 0 ? ((appliedCalories - tdee) * 7) / 7700 : null;
   const warning = age !== null && age < 18
     ? (tr ? 'Bu tahmin 18 yaş altı kullanıcılar için uygun değildir.' : 'This estimate is not intended for users under 18.')
     : goalType !== 'maintain' && targetBmiCategory === 'underweight'
@@ -80,7 +83,7 @@ export default function NutritionGoalsPage() {
         : goalType === 'gain' && (targetBmiCategory === 'overweight' || targetBmiCategory === 'obesity')
           ? (tr ? 'Bu kilo alma hedefi yüksek BMI/VKİ aralığına ulaşıyor. Lütfen farklı bir hedef seçin veya sağlık uzmanına danışın.' : 'This weight gain goal reaches a higher BMI range. Please choose a different target or seek professional guidance.')
           : belowMinimumCalories
-            ? (tr ? (profile?.gender === 'female' ? 'Hesaplanan hedef günlük 1.200 kcal altındadır. Hedef reddedildi ve otomatik kalori önerisi oluşturulmadı.' : 'Hesaplanan hedef günlük 1.500 kcal altındadır. Hedef reddedildi ve otomatik kalori önerisi oluşturulmadı.') : (profile?.gender === 'female' ? 'The calculated target is below 1,200 kcal per day. The goal is rejected and no automatic calorie recommendation is provided.' : 'The calculated target is below 1,500 kcal per day. The goal is rejected and no automatic calorie recommendation is provided.'))
+            ? (tr ? `Hesaplanan hedef günlük ${minimumCalories.toLocaleString('tr-TR')} kcal altındadır. Hedef reddedildi ve otomatik kalori önerisi oluşturulmadı.` : `The calculated target is below ${minimumCalories.toLocaleString('en-US')} kcal per day. The goal is rejected and no automatic calorie recommendation is provided.`)
     : !directionMatches
       ? (tr ? 'Hedef kilo, seçilen hedef türüyle uyuşmuyor.' : 'Target weight does not match the selected goal.')
       : goalType !== 'maintain' && weeklyGoalChange > 0.9
@@ -92,7 +95,7 @@ export default function NutritionGoalsPage() {
             : goalType === 'lose' && (targetBmiCategory === 'obesity' || targetBmiCategory === 'overweight')
               ? (tr ? 'Hedef VKİ yüksek aralıkta. VKİ genel bir tarama ölçütüdür ve tek başına sağlık değerlendirmesi değildir.' : 'The target BMI is in a higher range. BMI is a general screening measure and is not a health assessment by itself.')
               : femaleLowCalorieWarning
-                ? (tr ? 'Hesaplanan hedef günlük 1.200–1.499 kcal aralığında. Diğer kontroller uygunsa hedef uyarıyla kabul edilir.' : 'The calculated target is between 1,200 and 1,499 kcal per day. It is accepted with a warning if the other checks pass.')
+                ? (tr ? 'Hesaplanan hedef günlük 1.200–1.500 kcal aralığındadır. Diğer kontroller uygunsa hedef uyarıyla kabul edilir.' : 'The calculated target is between 1,200 and 1,500 kcal per day. It is accepted with a warning if the other checks pass.')
               : '';
   const save = async (event: FormEvent) => {
     event.preventDefault();
