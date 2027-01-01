@@ -15,6 +15,7 @@ import { requireFirebase } from '../firebase';
 
 export type UserDataCollection =
   | 'budgetTransactions'
+  | 'plannedPurchases'
   | 'budgetSettings'
   | 'meals'
   | 'foods'

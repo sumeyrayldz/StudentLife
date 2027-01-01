@@ -46,7 +46,7 @@
 .overview-progress-ring::before { grid-area: 1 / 1; width: 56px; height: 56px; border-radius: 50%; background: #fff; content: ''; }
 .overview-progress-ring b { z-index: 1; grid-area: 1 / 1; color: #1e223c; font-size: .9rem; }
 .overview-progress-ring.purple { --ring-color: #704ce0; }.overview-progress-ring.green { --ring-color: #53bd80; }.overview-progress-ring.blue { --ring-color: #4d94ef; }.overview-progress-ring.orange { --ring-color: #f28a4d; }
-.overview-feature-grid { display: grid; grid-template-columns: .95fr 1.05fr; gap: 14px; }
+.overview-feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .overview-activity-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .overview-panel { min-width: 0; border: 1px solid #e6e7f0; border-radius: 18px; padding: 15px 18px; background: #fff; box-shadow: 0 5px 18px #252b4908; }
 .overview-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid #e9eaf2; padding-bottom: 11px; }
@@ -57,12 +57,17 @@
 .overview-panel-heading a b { font-size: 1rem; }
 .overview-task-list, .overview-goal-list, .overview-activity-list { display: grid; }
 .overview-task-row { display: flex; min-height: 57px; align-items: center; gap: 10px; border-bottom: 1px solid #e9eaf2; }
+.overview-task-row.is-due-today { border-radius: 8px; border-bottom-color: #f1b3ba; padding: 0 9px; background: #fff0f1; color: #a82030; }
+.overview-task-row.is-due-soon { border-radius: 8px; border-bottom-color: #ecd37b; padding: 0 9px; background: #fff9df; color: #755b08; }
+.overview-task-row.is-due-today .overview-task-copy small { color: #b33c49; }
+.overview-task-row.is-due-soon .overview-task-copy small { color: #8b6c0c; }
 .overview-list-icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 12px; background: #f0f0fa; color: #48577e; font-size: 1.35rem; }
 .overview-task-copy { display: grid; min-width: 0; flex: 1; gap: 3px; }
 .overview-task-copy b, .overview-activity-list p b { overflow: hidden; color: #1c2033; font-size: .85rem; text-overflow: ellipsis; white-space: nowrap; }
 .overview-task-copy small, .overview-activity-list p small { color: #68708a; font-size: .8rem; }
-.overview-task-tag { border-radius: 7px; padding: 4px 7px; background: #e7f2ff; color: #4288dc; font-size: .73rem; }
-.overview-task-tag.exam { background: #eeeaff; color: #6c4cce; }
+.overview-task-tag { border-radius: 7px; padding: 4px 7px; background: #eeeaff; color: #694ac6; font-size: .73rem; }
+.overview-task-tag.homework { background: #e7f2ff; color: #2386dc; }
+.overview-task-tag.exam { background: #fff0e5; color: #d9661b; }
 .overview-task-row input { width: 20px; height: 20px; accent-color: #6643d2; cursor: pointer; }
 .overview-task-row.is-complete .overview-task-copy b { color: #858ba0; text-decoration: line-through; }
 .overview-goal-row { display: grid; min-height: 49px; grid-template-columns: 42px minmax(125px, .8fr) minmax(100px, 1.5fr) 40px 15px; align-items: center; gap: 9px; border-bottom: 1px solid #e9eaf2; }
@@ -79,10 +84,17 @@
 .overview-activity-list .expense-value { color: #e44751; }
 .overview-meal-icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 12px; background: #f5f3f1; font-size: 1.55rem; }
 .overview-list-icon.book { color: #5945cb; background: #efecff; }
+.overview-planned-purchases .overview-panel-heading h2 > span { color: #111827; }
+.overview-planned-purchases .overview-panel-heading h2 > span svg { width: 19px; height: 19px; }
+.overview-planned-category-icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 12px; }
+.overview-planned-category-icon svg { width: 21px; height: 21px; }
+.overview-priority-tag { display: inline-flex; width: fit-content; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: .72rem; font-weight: 700; line-height: 1.25; }
+.overview-priority-tag.priority-high { background: #fff0f1; color: #d33a50; }
+.overview-priority-tag.priority-medium { background: #fff6d9; color: #936900; }
+.overview-priority-tag.priority-low { background: #e8f7ee; color: #25834b; }
 @media (max-width: 1180px) {
   .overview-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .overview-activity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .overview-activity-grid > :last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 900px) {
   .overview-feature-grid { grid-template-columns: 1fr; }

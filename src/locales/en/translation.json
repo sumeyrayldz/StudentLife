@@ -45,7 +45,7 @@
     "enterPassword":  "Enter your password",
     "rememberMe":  "Remember me",
     "forgotPassword":  "Forgot password?",
-    "dontHaveAccount":  "Don't have an account?",
+    "dontHaveAccount":  "Don\u0027t have an account?",
     "loginBrandHeadline":  "Your student life, in balance.",
     "loginBrandDescription":  "Manage your budget, track your nutrition, plan your studies, and reach your goal. All in one place.",
     "budgetPageTitle":  "Budget",
@@ -218,5 +218,10 @@
     "categoryOverLimitNotice":  "Category spending is over its limit. This warning will remain until the end of the month.",
     "total":  "Total",
     "categoryLimitsExceedBudget":  "Category limits cannot exceed your monthly budget.",
-    "language":  "Language"
+    "language":  "Language",
+    "tasksCompletionDetail":  "{{percent}}% of your tasks completed",
+    "tasksCount":  "tasks",
+    "allTasksFilter":  "All",
+    "pendingTasksFilter":  "Pending",
+    "completedTasksFilter":  "Completed"
 }

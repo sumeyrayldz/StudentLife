@@ -15,7 +15,7 @@
 .reports-filter > div small { color: #777d95; }
 .reports-filter label { display: grid; gap: 4px; color: #747990; font-size: .75rem; }
 .reports-filter input { min-height: 36px; border: 1px solid #e2e4ee; border-radius: 8px; padding: 0 9px; color: #292d4c; background: white; font: inherit; font-size: .82rem; }
-.reports-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.reports-summary { display: grid; grid-template-columns: 1fr; gap: 14px; }
 .reports-summary article { display: grid; min-height: 116px; grid-template-columns: 42px 1fr; align-content: center; align-items: center; column-gap: 11px; row-gap: 4px; border: 1px solid #e5e6ef; border-radius: 15px; padding: 17px; background: #fff; }
 .reports-summary article > span { grid-row: 1 / 4; display: grid; width: 42px; height: 42px; place-items: center; border-radius: 12px; background: #f0edff; color: #6553c7; font-size: 1.25rem; }
 .reports-summary article:nth-child(2) > span { background: #e9f7f1; color: #339276; }
@@ -25,10 +25,13 @@
 .reports-summary strong i { color: #858ba0; font-size: .78rem; font-style: normal; }
 .reports-summary em { color: #858ba0; font-size: .74rem; font-style: normal; }
 .reports-summary em.favorable, .reports-comparison-row em.favorable { color: #348c6e; }.reports-summary em.unfavorable, .reports-comparison-row em.unfavorable { color: #ca5a68; }.reports-summary em.steady, .reports-comparison-row em.steady { color: #858ba0; }
-.reports-section-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+.reports-section-grid { display: grid; grid-template-columns: 1fr; align-items: start; gap: 16px; }
 .reports-card { min-width: 0; border: 1px solid #e5e6ef; border-radius: 16px; padding: 19px; background: #fff; box-shadow: 0 5px 20px #27276c08; }
 .reports-card > header { min-height: 40px; }
 .reports-study-card { grid-column: 1 / -1; }
+.reports-study-chart { margin: 0 0 18px; overflow-x: auto; justify-content: flex-start; }
+.reports-study-chart .reports-calorie-day { flex: 1 0 54px; }
+.reports-study-chart.is-monthly .reports-calorie-day { flex: 0 0 44px; }
 .reports-card > header, .reports-insights > header { display: flex; align-items: center; gap: 11px; margin-bottom: 17px; }
 .reports-card-icon { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 11px; font-size: 1.15rem; }
 .reports-card-nav-icon { width: 20px; height: 20px; }
@@ -72,6 +75,7 @@
 .reports-spend-chart { min-height: 120px; }.reports-spend-chart .reports-calorie-track { width: min(38px, 80%); }.reports-spend-chart .reports-calorie-day b { max-width: 100%; overflow: hidden; font-size: .58rem; text-overflow: ellipsis; white-space: nowrap; }
 .reports-section-grid { align-items: stretch; }
 .reports-section-grid > .reports-card:not(.reports-study-card):not(.reports-comparison) { height: 490px; min-height: 490px; display: flex; flex-direction: column; overflow: hidden; }
+.reports-section-grid > .reports-card:not(.reports-study-card):not(.reports-comparison) { height: auto; min-height: 0; overflow: visible; }
 .reports-section-grid > .reports-card:not(.reports-study-card):not(.reports-comparison) > h3 { flex: 0 0 auto; }
 .reports-card > .reports-bars { min-height: 0; max-height: 168px; overflow-y: auto; padding-right: 3px; }
 .reports-card > .reports-calorie-chart { flex: 0 0 auto; }
@@ -97,5 +101,6 @@
   .app-sidebar, .app-mobile-header, .app-topbar, .reports-export, .reports-toolbar .reports-period-toggle { display: none !important; }
   .app-layout, .app-main { display: block !important; width: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
   .reports-page { gap: 12px; }.reports-card, .reports-summary article, .reports-insights, .reports-filter { break-inside: avoid; box-shadow: none; }
-  .reports-section-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.reports-study-card, .reports-comparison { grid-column: 1 / -1; }.reports-section-grid > .reports-card:not(.reports-study-card):not(.reports-comparison) { height: 490px; min-height: 490px; }
+  .reports-section-grid { grid-template-columns: 1fr; }.reports-study-card, .reports-comparison { grid-column: auto; }.reports-section-grid > .reports-card:not(.reports-study-card):not(.reports-comparison) { height: auto; min-height: 0; }
 }
+@media (max-width: 900px) { .reports-section-grid { grid-template-columns: 1fr; }.reports-comparison, .reports-study-card { grid-column: auto; }.reports-section-grid > .reports-card:not(.reports-study-card):not(.reports-comparison) { height: auto; min-height: 0; } }

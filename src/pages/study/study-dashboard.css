@@ -10,6 +10,9 @@
 .study-overview-ring { position: relative; display: grid; width: 72px; height: 72px; flex: 0 0 72px; place-items: center; border-radius: 50%; background: conic-gradient(#498ce9 var(--progress), #e7e8ee 0); color: #171c45; font-size: .86rem; font-weight: 750; }
 .study-overview-ring::before { position: absolute; inset: 6px; z-index: 0; border-radius: 50%; background: white; content: ''; }
 .study-overview-ring { isolation: isolate; }
+.study-overview-ring b { z-index: 1; }
+.study-overview-metrics article > div { flex: 1; }
+.study-overview-ring { margin-left: auto; }
 .study-overview-icon { display: grid; width: 48px; height: 48px; flex: 0 0 48px; place-items: center; border-radius: 14px; background: #f0eaff; color: #7043ce; font-size: 1.7rem; }
 .study-overview-metrics article div { display: grid; min-width: 0; gap: 4px; }
 .study-overview-metrics small, .study-timer-week small { color: #77758e; font-size: .78rem; }
@@ -36,6 +39,10 @@
 .study-overview-task-list > div > div { display: grid; min-width: 0; gap: 4px; }
 .study-overview-task-list strong { overflow: hidden; font-size: .84rem; text-overflow: ellipsis; white-space: nowrap; }
 .study-overview-task-list small { color: #89869b; font-size: .73rem; }
+.study-task-category { display: inline-block; margin-left: 7px; border-radius: 16px; padding: 3px 8px; font-size: .7rem; font-weight: 650; }
+.study-task-category.homework { background: #e7f2ff; color: #2386dc; }
+.study-task-category.exam { background: #fff0e5; color: #d9661b; }
+.study-task-category.other { background: #eeeaff; color: #694ac6; }
 .study-overview-task-row.is-due-today small { color: #b33c49; }
 .study-overview-task-row.is-due-soon small { color: #8b6c0c; }
 .study-overview-goals { grid-column: 1 / -1; }

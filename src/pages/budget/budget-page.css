@@ -25,10 +25,10 @@
 .budget-profile > svg { width: 15px; height: 15px; }
 .budget-content { display: grid; gap: 16px; padding: 20px 22px 26px; background: #f5f5ff; }
 .budget-subnav-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.budget-subnav { display: flex; min-height: 47px; align-items: center; border: 1px solid #e2e2f3; border-radius: 14px; padding: 3px; background: #f0efff; }
-.budget-subnav button { display: inline-flex; min-height: 40px; align-items: center; gap: 9px; border: 0; border-radius: 11px; padding: 0 19px; background: transparent; color: #3e4566; cursor: pointer; font: inherit; font-size: 0.9rem; white-space: nowrap; }
+.budget-subnav { display: flex; min-height: 47px; align-items: center; gap: 7px; overflow-x: auto; border-bottom: 1px solid #dfdcef; }
+.budget-subnav button { display: inline-flex; min-height: 44px; align-items: center; gap: 9px; border: 0; border-bottom: 3px solid transparent; border-radius: 11px 11px 0 0; padding: 0 15px; background: transparent; color: #514d6e; cursor: pointer; font: inherit; font-size: .9rem; font-weight: 650; white-space: nowrap; }
 .budget-subnav button svg { width: 21px; height: 21px; }
-.budget-subnav button.is-active { background: linear-gradient(110deg, #5635c0, #6844cb); color: #fff; box-shadow: 0 4px 12px #573fc12e; }
+.budget-subnav button.is-active, .budget-subnav button:hover { border-bottom-color: #7747d3; background: #eee8ff; color: #6335c4; }
 .budget-month-selector { display: flex; min-height: 44px; align-items: center; overflow: hidden; border: 1px solid #e1e3f0; border-radius: 14px; background: #fff; color: #242947; }
 .budget-month-selector button { width: 42px; height: 42px; border: 0; background: transparent; color: #202544; cursor: pointer; font: inherit; font-size: 1.5rem; }
 .budget-month-selector button:first-child { border-right: 1px solid #ececf4; }
@@ -120,6 +120,39 @@
 .budget-cancel-button { min-height: 40px; margin-left: 8px; border: 1px solid #dedfee; border-radius: 10px; padding: 0 16px; background: #fff; color: #333a59; cursor: pointer; font: inherit; }
 .budget-modal-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 18px; background: #17183c66; }
 .budget-modal { display: grid; width: min(100%, 430px); gap: 15px; border-radius: 18px; padding: 24px; background: #fff; box-shadow: 0 18px 55px #11142c30; }
+.planned-purchases-panel { grid-column: 1 / -1; }
+.planned-purchases-panel > .budget-panel-heading h2 { display: inline-flex; align-items: center; gap: 10px; }
+.planned-purchases-panel > .budget-panel-heading h2 svg { width: 22px; height: 22px; color: #111827; }
+.planned-purchase-count { border-radius: 999px; padding: 5px 11px; background: #eee8ff; color: #6335c4; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.planned-purchase-intro { margin: 2px 0 4px; color: #626a84; font-size: .9rem; }
+.planned-purchase-list { display: grid; }
+.planned-purchase-row { display: flex; min-height: 82px; align-items: center; gap: 16px; border-bottom: 1px solid #e8e9f1; padding: 13px 0; }
+.planned-purchase-icon { display: grid; flex: 0 0 42px; width: 42px; height: 42px; place-items: center; border-radius: 12px; background: #f0ebff; color: #6944c8; }
+.planned-purchase-icon svg { width: 22px; height: 22px; }
+.planned-purchase-main { display: grid; min-width: 0; flex: 1; gap: 4px; }
+.planned-purchase-main strong { color: #202544; font-size: 1rem; }
+.planned-purchase-main small { color: #6b718b; font-size: .8rem; }
+.planned-priority-tag, .overview-priority-tag { display: inline-flex; width: fit-content; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: .72rem; font-weight: 700; line-height: 1.25; }
+.planned-priority-tag.priority-high, .overview-priority-tag.priority-high { background: #fff0f1; color: #d33a50; }
+.planned-priority-tag.priority-medium, .overview-priority-tag.priority-medium { background: #fff6d9; color: #936900; }
+.planned-priority-tag.priority-low, .overview-priority-tag.priority-low { background: #e8f7ee; color: #25834b; }
+.planned-purchase-row.is-purchased .planned-purchase-main strong { color: #82869a; text-decoration: line-through; }
+.planned-purchase-actions { display: flex; align-items: center; gap: 7px; }
+.planned-purchase-buy, .planned-purchase-edit, .planned-purchase-delete { min-height: 34px; border: 1px solid #e2e4ef; border-radius: 9px; padding: 0 10px; background: #fff; color: #6040c7; cursor: pointer; font: inherit; font-size: .8rem; font-weight: 650; }
+.planned-purchase-buy { border-color: #cfc7fb; background: #f5f2ff; }
+.planned-purchase-edit, .planned-purchase-delete { width: 34px; padding: 0; font-size: 1.1rem; }
+.planned-purchase-delete { color: #d33a50; }
+.planned-purchase-status { color: #2f9474; font-size: .8rem; font-weight: 700; }
+.planned-purchase-total { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #e8e9f1; padding: 17px 0 12px; color: #202544; }
+.planned-purchase-total strong:last-child { font-size: 1.2rem; }
+.planned-purchase-add { display: flex; width: 100%; min-height: 42px; align-items: center; justify-content: center; gap: 8px; border: 1px solid #e1e3ef; border-radius: 22px; background: #fff; color: #6040c7; cursor: pointer; font: inherit; font-weight: 650; }
+.planned-purchase-add:hover { background: #f7f5ff; }
+.planned-purchase-add span { font-size: 1.25rem; line-height: 1; }
+.planned-purchase-modal .budget-modal-title { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e8e9f2; padding-bottom: 10px; }
+.planned-purchase-modal .budget-modal-title button { border: 0; background: transparent; color: #252b49; cursor: pointer; font-size: 1.5rem; }
+.planned-purchase-modal .budget-modal-title h2 { text-align: left; }
+.planned-purchase-modal select, .planned-purchase-modal input { width: 100%; }
+.planned-purchase-modal [role="alert"] { margin: 0; border: 1px solid #f3c5cb; border-radius: 9px; padding: 9px 11px; background: #fff0f1; color: #c52e45; font-size: .88rem; font-weight: 650; }
 .budget-modal h2 { margin: 0; }
 .budget-modal label { display: grid; gap: 7px; color: #303653; font-weight: 600; }
 .budget-modal input { min-height: 42px; border: 1px solid #dfe2ef; border-radius: 9px; padding: 0 11px; font: inherit; }

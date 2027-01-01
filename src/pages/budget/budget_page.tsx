@@ -1,14 +1,17 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppLayout from '../../components/AppLayout';
 import { useUserRecords } from '../../hooks/useUserRecords';
+import { createUserRecord, deleteUserRecord, saveUserRecord, updateUserRecord } from '../../services/firestore_service';
 import { transactionDescription, type BudgetTransaction } from './budget-data';
 import { CategoryIcon, type CategoryIconName } from './CategoryIcon';
-import { categoryDefinitions, categoryKeyForLimit } from './category-utils';
+import { categoryDefinitions, categoryIconForKey, categoryKeyForLimit } from './category-utils';
 import './budget-page.css';
 
 type IconName = 'wallet' | 'income' | 'expense' | 'coins' | 'calendar' | 'distribution' | 'chart' | 'list' | 'target' | 'food' | 'bus' | 'home' | 'game' | 'bell' | 'user' | 'chevron' | 'arrow';
 type Category = { key: string; amount: number; color: string; icon: CategoryIconName; limit: number };
+type PlannedPurchase = Record<string, unknown> & { id: string; name?: string; estimatedPrice?: number; category?: string; priority?: string; targetDate?: string; purchased?: boolean; purchasedPrice?: number };
+const localToday = () => { const value = new Date(); return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`; };
 const BudgetSettingsPage = lazy(() => import('./budgetSettings_page'));
 const TransactionPage = lazy(() => import('./transaction_page'));
 const categoryLabel = (key: string, t: (value: string) => string) => key.startsWith('custom:') ? key.slice('custom:'.length) : t(key);
@@ -63,6 +66,50 @@ function ExpensesChart({ rows, period, t, money, locale, displayedMonth }: { row
     {[0, 1, 2, 3, 4].map((tick) => { const value = axisMax * tick / 4; const y = bottom - tick / 4 * height; return <g key={tick}><line x1="42" y1={y} x2="397" y2={y} className="budget-chart-gridline" /><text x="34" y={y + 4} textAnchor="end" className="budget-chart-axis-label">{Math.round(value).toLocaleString(locale)}</text></g>; })}
     {bins.map((bin, index) => { const barHeight = bin.value / axisMax * height; const x = left + index * width + width * 0.2; const dateText = period === 'weekly' ? new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(bin.start) : t('weekNumber').replace('{{number}}', String(index + 1)); return <g key={bin.start.toISOString()}><text x={x + width * .3} y={bottom - barHeight - 7} textAnchor="middle" className="budget-chart-value">{money(bin.value)}</text><rect x={x} y={bottom - barHeight} width={width * .6} height={Math.max(0, barHeight)} rx="5" className="budget-chart-bar" /><text x={x + width * .3} y="198" textAnchor="middle" className="budget-chart-axis-label">{dateText}</text></g>; })}
   </svg> : <p className="app-data-empty">{t('noTransactions')}</p>;
+}
+
+function PlanIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 12h8M8 16h8"/></svg>; }
+function PlannedPurchases({ money, categories, locale }: { money: (value: number) => string; categories: string[]; locale: string }) {
+  const { i18n, t } = useTranslation();
+  const tr = i18n.resolvedLanguage?.startsWith('tr') ?? false;
+  const data = useUserRecords<PlannedPurchase>('plannedPurchases');
+  const [editing, setEditing] = useState<PlannedPurchase | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [purchaseTarget, setPurchaseTarget] = useState<PlannedPurchase | null>(null);
+  const [error, setError] = useState('');
+  const openAdd = () => { setEditing(null); setFormOpen(true); setError(''); };
+  const savePlan = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); const form = new FormData(event.currentTarget);
+    const record = { name: String(form.get('name')).trim(), estimatedPrice: Number(form.get('estimatedPrice')) || 0, category: String(form.get('category') || 'other'), priority: String(form.get('priority') || ''), targetDate: String(form.get('targetDate') || '') };
+    if (record.targetDate && record.targetDate < localToday()) { setError(tr ? 'Planlanan tarih geçmiş bir gün olamaz.' : 'The target date cannot be in the past.'); return; }
+    if (!record.name) return;
+    try { if (editing) await updateUserRecord('plannedPurchases', editing.id, record); else await createUserRecord('plannedPurchases', record); setFormOpen(false); setEditing(null); }
+    catch { setError(tr ? 'Plan kaydedilemedi. Lütfen tekrar deneyin.' : 'Could not save the plan. Please try again.'); }
+  };
+  const markPurchased = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); if (!purchaseTarget) return; const form = new FormData(event.currentTarget); const price = Number(form.get('actualPrice'));
+    if (!Number.isFinite(price) || price <= 0) { setError(tr ? 'Gerçek fiyat 0’dan büyük olmalı.' : 'Enter an actual price greater than 0.'); return; }
+    try { await saveUserRecord('budgetTransactions', `planned-${purchaseTarget.id}`, { date: localToday(), description: String(purchaseTarget.name || ''), category: String(purchaseTarget.category || 'other'), type: 'expense', amount: -price }); await updateUserRecord('plannedPurchases', purchaseTarget.id, { purchased: true, purchasedPrice: price }); setPurchaseTarget(null); setError(''); }
+    catch { setError(tr ? 'Satın alma kaydedilemedi. Lütfen tekrar deneyin.' : 'Could not record the purchase. Please try again.'); }
+  };
+  const active = data.records.filter(item => item.purchased !== true);
+  const estimatedTotal = active.reduce((sum, item) => sum + (Number(item.estimatedPrice) || 0), 0);
+  const categoryLabelFor = (key: string) => key.startsWith('custom:') ? key.slice(7) : t(key);
+  const availableCategories = [...new Set([...categoryDefinitions.map(item => item.key), ...categories])];
+  const dateLabel = (value?: string) => value ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`)) : '';
+  return <>
+    <section className="budget-panel planned-purchases-panel">
+      <div className="budget-panel-heading"><h2><PlanIcon />{tr ? 'Planlanan Alışverişler' : 'Planned Purchases'}</h2><span className="planned-purchase-count">{active.length} {tr ? 'ürün' : active.length === 1 ? 'item' : 'items'}</span></div>
+      <p className="planned-purchase-intro">{tr ? 'Satın almayı düşündüğün ürünleri burada planla. Satın alınana kadar bütçe harcamalarına eklenmez.' : 'Keep a list of things you plan to buy. They stay out of your expenses until purchased.'}</p>
+      {data.loading ? <p className="app-data-empty">{t('authSubmitting')}</p> : data.records.length ? <div className="planned-purchase-list">{data.records.map(item => <article className={`planned-purchase-row${item.purchased ? ' is-purchased' : ''}`} key={item.id}><span className="planned-purchase-icon" style={{ color: categoryDefinitions.find(value => value.key === categoryKeyForLimit(String(item.category || 'other')))?.color || '#7047d4', backgroundColor: `${categoryDefinitions.find(value => value.key === categoryKeyForLimit(String(item.category || 'other')))?.color || '#7047d4'}20` }}><CategoryIcon icon={categoryIconForKey(String(item.category || 'other'))} /></span><div className="planned-purchase-main"><strong>{item.name}</strong><small>{categoryLabelFor(String(item.category || 'other'))}{item.targetDate ? ` · ${dateLabel(item.targetDate)}` : ''}</small>{typeof item.priority === 'string' && item.priority && <span className={`planned-priority-tag priority-${item.priority}`}>{tr ? ({ low: 'Düşük', medium: 'Orta', high: 'Yüksek' }[item.priority] || item.priority) : item.priority[0].toUpperCase() + item.priority.slice(1)}</span>}{Number(item.estimatedPrice) > 0 && <small>{tr ? 'Tahmini' : 'Est.'}: {money(Number(item.estimatedPrice))}</small>}</div><div className="planned-purchase-actions">{item.purchased ? <span className="planned-purchase-status">{tr ? 'Satın alındı' : 'Purchased'} · {money(Number(item.purchasedPrice) || 0)}</span> : <button type="button" className="planned-purchase-buy" onClick={() => { setPurchaseTarget(item); setError(''); }}>{tr ? 'Satın al' : 'Purchased'}</button>}<button type="button" className="planned-purchase-edit" aria-label={tr ? 'Düzenle' : 'Edit'} title={tr ? 'Düzenle' : 'Edit'} onClick={() => { setEditing(item); setFormOpen(true); setError(''); }}><span aria-hidden="true">✎</span></button><button type="button" className="planned-purchase-delete" aria-label={tr ? 'Sil' : 'Delete'} title={tr ? 'Sil' : 'Delete'} onClick={() => void deleteUserRecord('plannedPurchases', item.id)}><span aria-hidden="true">×</span></button></div></article>)}</div> : <p className="app-data-empty">{tr ? 'Henüz planlanan alışveriş yok.' : 'No planned purchases yet.'}</p>}
+      <div className="planned-purchase-total"><strong>{tr ? 'Tahmini toplam' : 'Total estimated cost'}</strong><strong>{money(estimatedTotal)}</strong></div>
+      <button type="button" className="planned-purchase-add" onClick={openAdd}><span aria-hidden="true">＋</span>{tr ? 'Alışveriş ekle' : 'Add Purchase'}</button>
+    </section>
+    {(formOpen || purchaseTarget) && <div className="budget-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) { setFormOpen(false); setPurchaseTarget(null); } }}>
+      {formOpen && <form className="budget-modal planned-purchase-modal" onSubmit={event => void savePlan(event)}><div className="budget-modal-title"><h2>{editing ? (tr ? 'Alışverişi düzenle' : 'Edit purchase') : (tr ? 'Alışveriş ekle' : 'Add purchase')}</h2><button type="button" aria-label={t('close')} onClick={() => setFormOpen(false)}>×</button></div><label>{tr ? 'Ürün adı' : 'Item name'}<input name="name" autoFocus required defaultValue={editing?.name || ''} /></label><label>{tr ? 'Tahmini fiyat (isteğe bağlı)' : 'Estimated price (optional)'}<input name="estimatedPrice" type="number" min="0" step="0.01" defaultValue={editing?.estimatedPrice || ''} /></label><label>{t('category')}<select name="category" defaultValue={editing?.category || 'other'}>{availableCategories.map(key => <option key={key} value={key}>{categoryLabelFor(key)}</option>)}</select></label><label>{tr ? 'Öncelik (isteğe bağlı)' : 'Priority (optional)'}<select name="priority" defaultValue={editing?.priority || ''}><option value="">{tr ? 'Belirtilmedi' : 'Not set'}</option><option value="low">{tr ? 'Düşük' : 'Low'}</option><option value="medium">{tr ? 'Orta' : 'Medium'}</option><option value="high">{tr ? 'Yüksek' : 'High'}</option></select></label><label>{tr ? 'Almayı planladığın tarih (isteğe bağlı)' : 'Target date (optional)'}<input name="targetDate" type="date" defaultValue={editing?.targetDate || ''} /></label>{error && <p className="budget-transaction-error" role="alert">{error}</p>}<div><button className="budget-cancel-button" type="button" onClick={() => setFormOpen(false)}>{t('cancel')}</button><button className="budget-action-button" type="submit">{t('save')}</button></div></form>}
+      {purchaseTarget && <form className="budget-modal planned-purchase-modal" onSubmit={event => void markPurchased(event)}><div className="budget-modal-title"><h2>{tr ? 'Satın alındı olarak işaretle' : 'Record purchase'}</h2><button type="button" aria-label={t('close')} onClick={() => setPurchaseTarget(null)}>×</button></div><p>{purchaseTarget.name}</p><label>{tr ? 'Gerçek fiyat' : 'Actual price'}<input name="actualPrice" autoFocus required type="number" min="0.01" step="0.01" /></label>{error && <p className="budget-transaction-error" role="alert">{error}</p>}<div><button className="budget-cancel-button" type="button" onClick={() => setPurchaseTarget(null)}>{t('cancel')}</button><button className="budget-action-button" type="submit">{tr ? 'Expenses listesine ekle' : 'Add to Expenses'}</button></div></form>}
+    </div>}
+  </>;
 }
 
 export default function BudgetPage() {
@@ -132,6 +179,7 @@ export default function BudgetPage() {
             <section className="budget-panel budget-transactions-panel"><div className="budget-panel-heading"><h2><Icon name="list" />{t('recentTransactions')}</h2><button className="budget-text-link" type="button" onClick={() => setSection('transactions')}>{t('seeAll')} <Icon name="arrow" /></button></div><div className="budget-table-scroll"><table className="budget-transactions-table"><thead><tr><th>{t('date')}</th><th>{t('description')}</th><th>{t('category')}</th><th>{t('type')}</th><th>{t('amount')}</th></tr></thead><tbody>{monthRows.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4).map((item) => <tr key={item.id}><td>{date(item.date)}</td><td className="transaction-description">{transactionDescription(item.description, t)}</td><td>{categoryLabel(item.category, t)}</td><td><span className={`transaction-type ${item.type}`}>{t(item.type)}</span></td><td className={`transaction-amount ${item.type}`}>{item.amount > 0 ? '+' : '−'}{money(item.amount)}</td></tr>)}</tbody></table>{monthRows.length === 0 && <p className="app-data-empty">{t('noTransactions')}</p>}</div></section>
             <section className="budget-panel budget-limits-panel"><div className="budget-panel-heading"><h2><Icon name="target" />{t('categoryLimits')}</h2><button className="budget-text-link" type="button" onClick={() => setSection('settings')}>{t('adjust')} <Icon name="arrow" /></button></div><div className="budget-limit-list">{categories.filter((item) => item.limit > 0).slice(0, 4).map((item) => { const percent = Math.min(100, Math.round(item.amount / item.limit * 100)); return <div className="budget-limit-row" key={item.key}><span className={`budget-limit-icon ${item.key}`} style={{ color: item.color, backgroundColor: `${item.color}20` }}><CategoryIcon icon={item.icon} /></span><span className="budget-limit-name">{categoryLabel(item.key, t)}</span><div className="budget-limit-progress-group"><span>{money(item.amount)} / {money(item.limit)}</span><div className="budget-limit-track"><i style={{ width: `${percent}%`, backgroundColor: item.color }} /></div></div><strong className="budget-limit-percent">{percent}%</strong></div>; })}{categories.every((item) => item.limit <= 0) && <p className="app-data-empty">{t('noCategoryLimits')}</p>}</div></section>
           </div>
+          <PlannedPurchases money={money} categories={categories.map(item => item.key)} locale={locale} />
         </>}
       </>}
       {section === 'transactions' && <Suspense fallback={<p>{t('authSubmitting')}</p>}><TransactionPage rows={rows} monthlyBudget={savedLimit} categories={categories.map((item) => item.key)} monthKey={monthKey} currency={currency} /></Suspense>}

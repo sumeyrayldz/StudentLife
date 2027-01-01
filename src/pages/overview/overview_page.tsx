@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+﻿import { useMemo, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { auth } from '../../firebase_auth';
 import { updateUserRecord } from '../../services/firestore_service';
@@ -6,6 +6,10 @@ import { useUserRecords } from '../../hooks/useUserRecords';
 import { transactionDescription } from '../budget/budget-data';
 import AppLayout from '../../components/AppLayout';
 import { formatStudyDuration } from '../../utils/formatStudyDuration';
+import { taskDeadlineStatus } from '../../utils/taskDeadlineStatus';
+import { foodDisplayName } from '../nutrition/foodDisplayName';
+import { CategoryIcon } from '../budget/CategoryIcon';
+import { categoryDefinitions, categoryIconForKey, categoryKeyForLimit } from '../budget/category-utils';
 import './overview-dashboard.css';
 
 type DataRecord = Record<string, unknown> & { id: string };
@@ -19,7 +23,7 @@ function MetricCard({ icon, tone, title, value, detail, progress }: { icon: stri
 
 function PanelTitle({ icon, title, href }: { icon: string; title: string; href: string }) {
   const { t } = useTranslation();
-  return <div className="overview-panel-heading"><h2><span>{icon}</span>{title}</h2><a href={href}>{t('seeAll')} <b>→</b></a></div>;
+  return <div className="overview-panel-heading"><h2><span>{icon === 'planned' ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 12h8M8 16h8"/></svg> : icon}</span>{title}</h2><a href={href}>{t('seeAll')} <b>→</b></a></div>;
 }
 
 function asDate(value: unknown): Date | null {
@@ -62,6 +66,7 @@ export default function OverviewPage() {
   const meals = useUserRecords<DataRecord>('meals');
   const sessions = useUserRecords<DataRecord>('studySessions');
   const tasksData = useUserRecords<DataRecord>('tasks');
+  const plannedPurchasesData = useUserRecords<DataRecord>('plannedPurchases');
   const currentLanguage = i18n.resolvedLanguage?.startsWith('tr') ? 'tr' : 'en';
   const locale = currentLanguage === 'tr' ? 'tr-TR' : 'en-US';
   const now = new Date();
@@ -82,8 +87,9 @@ export default function OverviewPage() {
   const completedTodaysSessions = todaysSessions.filter((item) => item.completed === true || item.source === 'timer');
   const studyMinutes = completedTodaysSessions.reduce((sum, item) => sum + minutesFor(item), 0);
   const plannedStudyMinutes = todaysSessions.reduce((sum, item) => sum + Number(item.plannedDurationMinutes || minutesFor(item)), 0);
-  const effectiveStudyGoal = dailyStudyGoal || plannedStudyMinutes;
+  const effectiveStudyGoal = plannedStudyMinutes || dailyStudyGoal;
   const todaysTasks = useMemo(() => tasksData.records.filter((item) => {
+    if (item.completed === true) return false;
     const due = recordDate(item, 'dueDate', 'due') ?? asDate(item.dueDate ?? item.due);
     return !due || due >= new Date(new Date().setHours(0, 0, 0, 0));
   }).sort((a, b) => (recordDate(a, 'dueDate', 'due')?.getTime() ?? Infinity) - (recordDate(b, 'dueDate', 'due')?.getTime() ?? Infinity)).slice(0, 3), [tasksData.records]);
@@ -91,9 +97,10 @@ export default function OverviewPage() {
   const taskCompletionPercent = tasksData.records.length ? Math.round(completedTasks / tasksData.records.length * 100) : 0;
   const recentExpenses = [...transactions.records].filter((item) => item.type === 'expense').sort((a, b) => (recordDate(b, 'date')?.getTime() ?? 0) - (recordDate(a, 'date')?.getTime() ?? 0)).slice(0, 3);
   const recentMeals = [...meals.records].sort((a, b) => (recordDate(b, 'date', 'mealDate')?.getTime() ?? 0) - (recordDate(a, 'date', 'mealDate')?.getTime() ?? 0)).slice(0, 3);
+  const plannedPurchases = plannedPurchasesData.records.filter(item => item.purchased !== true).slice(0, 3);
   const recentSessions = [...todaysSessions].sort((a, b) => textValue(a, 'startTime').localeCompare(textValue(b, 'startTime'))).slice(0, 3);
-  const loading = transactions.loading || budgetSettings.loading || meals.loading || sessions.loading || tasksData.loading;
-  const error = transactions.error || budgetSettings.error || meals.error || sessions.error || tasksData.error;
+  const loading = transactions.loading || budgetSettings.loading || meals.loading || sessions.loading || tasksData.loading || plannedPurchasesData.loading;
+  const error = transactions.error || budgetSettings.error || meals.error || sessions.error || tasksData.error || plannedPurchasesData.error;
   const currency = String(settings?.currency || localStorage.getItem('studentlife-currency') || 'TRY');
   const money = (amount: number) => new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
   const dateLabel = (value: unknown) => {
@@ -119,20 +126,23 @@ export default function OverviewPage() {
             <MetricCard icon="▣" tone="purple" title={t('remainingBudget')} value={money(remaining)} detail={`${t('of')} ${money(monthlyBudget)}`} progress={monthlyBudget ? Math.max(0, 100 - monthBudgetProgress) : 0} />
             <MetricCard icon="♡" tone="green" title={t('dailyCalories')} value={`${calories} kcal`} detail={dailyCalorieGoal ? `${t('of')} ${dailyCalorieGoal} kcal` : t('goalNotSet')} progress={dailyCalorieGoal ? Math.min(100, Math.round(calories / dailyCalorieGoal * 100)) : 0} />
             <MetricCard icon="♙" tone="blue" title={t('studyTimeToday')} value={formatStudyDuration(studyMinutes, currentLanguage === 'tr')} detail={effectiveStudyGoal ? `${t('completed')}: ${formatStudyDuration(studyMinutes, currentLanguage === 'tr')} / ${formatStudyDuration(effectiveStudyGoal, currentLanguage === 'tr')}` : `${completedTodaysSessions.length} ${t('studySessionsCount')}`} progress={effectiveStudyGoal ? Math.min(100, Math.round(studyMinutes / effectiveStudyGoal * 100)) : (completedTodaysSessions.length ? 100 : 0)} />
-            <MetricCard icon="☑" tone="orange" title={t('tasksCompleted')} value={`${completedTasks} / ${tasksData.records.length}`} detail={t('tasksCompleted')} progress={taskCompletionPercent} />
+            <MetricCard icon="☑" tone="orange" title={t('tasksCompleted')} value={`${completedTasks} / ${tasksData.records.length}`} detail={t('tasksCompletionDetail', { percent: taskCompletionPercent })} progress={taskCompletionPercent} />
           </div>
 
           <div className="overview-feature-grid">
-            <section className="overview-panel"><PanelTitle icon="▦" title={t('upcomingTasks')} href="/study-planner" /><div className="overview-task-list">{todaysTasks.map((task) => { const title = textValue(task, 'title', 'name', 'description'); return <label className={`overview-task-row${task.completed === true ? ' is-complete' : ''}`} key={task.id}><span className="overview-list-icon">▤</span><span className="overview-task-copy"><b>{title}</b><small>{t('due')}: {dateLabel(task.dueDate ?? task.due)}</small></span>{task.category != null && <span className="overview-task-tag">{String(task.category)}</span>}<input type="checkbox" checked={task.completed === true} onChange={() => void handleTaskToggle(task)} aria-label={title} /></label>; })}{todaysTasks.length === 0 && <p className="app-data-empty">{t('noUpcomingTasks')}</p>}</div></section>
+            <section className="overview-panel"><PanelTitle icon="▦" title={t('upcomingTasks')} href="/study-planner" /><div className="overview-task-list">{todaysTasks.map((task) => { const title = textValue(task, 'title', 'name', 'description'); const category = String(task.category ?? 'homework'); const dueStatus = taskDeadlineStatus(String(task.dueDate ?? task.due ?? ''), false); return <label className={`overview-task-row ${dueStatus}`} key={task.id}><span className="overview-list-icon">▤</span><span className="overview-task-copy"><b>{title}</b><small>{t('due')}: {dateLabel(task.dueDate ?? task.due)}</small></span><span className={`overview-task-tag ${category}`}>{t(category)}</span><input type="checkbox" checked={false} onChange={() => void handleTaskToggle(task)} aria-label={title} /></label>; })}{todaysTasks.length === 0 && <p className="app-data-empty">{t('noUpcomingTasks')}</p>}</div></section>
+            <section className="overview-panel"><PanelTitle icon="▷" title={t('todaysStudySessions')} href="/study-planner" /><div className="overview-activity-list">{recentSessions.map((item) => <div key={item.id}><span className="overview-list-icon book">◫</span><p><b>{textValue(item, 'subject', 'course', 'title', 'name')}</b><small>{textValue(item, 'startTime')}{item.endTime ? ` – ${String(item.endTime)}` : ''}</small></p><strong>{formatStudyDuration(minutesFor(item), currentLanguage === 'tr')}</strong></div>)}{recentSessions.length === 0 && <p className="app-data-empty">{t('noStudySessions')}</p>}</div></section>
           </div>
 
           <div className="overview-activity-grid">
+            <section className="overview-panel overview-planned-purchases"><PanelTitle icon="planned" title={currentLanguage === 'tr' ? 'Planlanan Alışverişler' : 'Planned Purchases'} href="/budget" /><div className="overview-activity-list">{plannedPurchases.map(item => { const key = String(item.category || 'other'); const color = categoryDefinitions.find(value => value.key === categoryKeyForLimit(key))?.color || '#7047d4'; return <div key={item.id}><span className="overview-planned-category-icon" style={{ color, backgroundColor: `${color}20` }}><CategoryIcon icon={categoryIconForKey(key)} /></span><p><b>{textValue(item, 'name', 'title')}</b><small>{key.startsWith('custom:') ? key.slice(7) : t(key)}{Number(item.estimatedPrice) > 0 ? ` · ${currentLanguage === 'tr' ? 'Tahmini' : 'Est.'}: ${money(Number(item.estimatedPrice))}` : ''}</small>{typeof item.priority === 'string' && item.priority && <span className={`overview-priority-tag priority-${item.priority}`}>{currentLanguage === 'tr' ? ({ low: 'Düşük', medium: 'Orta', high: 'Yüksek' }[item.priority] || item.priority) : item.priority[0].toUpperCase() + item.priority.slice(1)}</span>}</p></div>; })}{plannedPurchases.length === 0 && <p className="app-data-empty">{currentLanguage === 'tr' ? 'Planlanan alışveriş yok.' : 'No planned purchases.'}</p>}</div></section>
             <section className="overview-panel"><PanelTitle icon="▤" title={t('recentExpenses')} href="/budget" /><div className="overview-activity-list">{recentExpenses.map((item) => <div key={item.id}><span className="overview-list-icon">₺</span><p><b>{transactionDescription(textValue(item, 'description', 'title'), t)}</b><small>{dateLabel(item.date)}</small></p><strong className="expense-value">−{money(Math.abs(Number(item.amount) || 0))}</strong></div>)}{recentExpenses.length === 0 && <p className="app-data-empty">{t('noTransactions')}</p>}</div></section>
-            <section className="overview-panel"><PanelTitle icon="♡" title={t('recentMeals')} href="/nutrition" /><div className="overview-activity-list">{recentMeals.map((item) => <div key={item.id}><span className="overview-meal-icon">{textValue(item, 'emoji') || '•'}</span><p><b>{textValue(item, 'name', 'title', 'mealType')}</b><small>{dateLabel(item.date ?? item.mealDate)} {textValue(item, 'time')}</small></p><strong>{Number(item.calories) || 0} kcal</strong></div>)}</div></section>
-            <section className="overview-panel"><PanelTitle icon="▷" title={t('todaysStudySessions')} href="/study-planner" /><div className="overview-activity-list">{recentSessions.map((item) => <div key={item.id}><span className="overview-list-icon book">◫</span><p><b>{textValue(item, 'subject', 'course', 'title', 'name')}</b><small>{textValue(item, 'startTime')}{item.endTime ? ` – ${String(item.endTime)}` : ''}</small></p><strong>{formatStudyDuration(minutesFor(item), currentLanguage === 'tr')}</strong></div>)}{recentSessions.length === 0 && <p className="app-data-empty">{t('noStudySessions')}</p>}</div></section>
+            <section className="overview-panel"><PanelTitle icon="♡" title={t('recentMeals')} href="/nutrition" /><div className="overview-activity-list">{recentMeals.map((item) => <div key={item.id}><span className="overview-meal-icon">{textValue(item, 'emoji') || '•'}</span><p><b>{foodDisplayName(item, currentLanguage === 'tr') || textValue(item, 'name', 'title', 'mealType')}</b><small>{dateLabel(item.date ?? item.mealDate)} {textValue(item, 'time')}</small></p><strong>{Number(item.calories) || 0} kcal</strong></div>)}</div></section>
           </div>
         </>}
       </div>
     </div>
   </AppLayout>;
 }
+
+

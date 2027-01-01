@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+﻿import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppLayout from '../../components/AppLayout';
 import { useUserRecords } from '../../hooks/useUserRecords';
 import { saveUserRecord } from '../../services/firestore_service';
 import NutritionTabs from './nutrition_tabs';
+import { foodDisplayName } from './foodDisplayName';
 import './nutrition.css';
 
 type Meal = Record<string, unknown> & { id: string; date?: string; calories?: number; protein?: number; carbohydrates?: number; fat?: number; name?: string; mealType?: string };
@@ -43,6 +44,7 @@ export default function NutritionOverviewPage() {
       <div className="nutrition-overview-section"><div className="nutrition-overview-section-head"><h3>{tr ? 'Kilo Hedefi İlerlemesi' : 'Weight Goal Progress'}</h3>{savedSettings?.goalType && <span>{tr ? ({ lose: 'Kilo verme', maintain: 'Koruma', gain: 'Kilo alma' }[savedSettings.goalType] || '') : ({ lose: 'Weight loss', maintain: 'Maintenance', gain: 'Weight gain' }[savedSettings.goalType] || '')}</span>}</div><div className="nutrition-goal-progress-values"><div><span>{tr ? 'Mevcut kilo' : 'Current weight'}</span><strong>{currentWeight > 0 ? `${currentWeight.toFixed(1)} kg` : '—'}</strong></div><span aria-hidden="true">→</span><div><span>{tr ? 'Hedef kilo' : 'Target weight'}</span><strong>{targetWeight > 0 ? `${targetWeight.toFixed(1)} kg` : '—'}</strong></div></div><div className="nutrition-overview-track"><i style={{ width: `${goalProgress}%` }} /></div><div className="nutrition-goal-progress-meta"><span>{goalRemaining === null ? (tr ? 'Nutrition Goals bölümünde kilo hedefi belirleyin.' : 'Set a weight goal in Nutrition Goals.') : `${tr ? 'Hedefe kalan' : 'Remaining to goal'}: ${goalRemaining.toFixed(1)} kg`}</span><span>{savedSettings?.targetDate ? `${tr ? 'Hedef tarih' : 'Target date'}: ${new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(`${savedSettings.targetDate}T12:00:00`))}` : ''}</span></div></div>
       <div className="nutrition-overview-section nutrition-estimated-overview"><h3>{tr ? 'Tahmini Kilo Değişimi' : 'Estimated Weight Change'}</h3><strong className={estimatedWeightChange === null ? '' : estimatedWeightChange > 0 ? 'is-gain' : 'is-loss'}>{estimatedWeightChange === null ? '—' : `${estimatedWeightChange > 0 ? '+' : ''}${estimatedWeightChange.toFixed(2)} kg`}</strong><span>{tr ? 'Son 7 günün ortalama kalori dengesi · tahmini' : 'Estimated from the last 7 days’ average calorie balance'}</span><small>{tr ? 'Bu değer tartı kayıtlarındaki gerçek değişimden farklıdır.' : 'This estimate is separate from measured weight change.'}</small></div>
     </section>
-    <section className="nutrition-card"><h2>{tr ? 'Günlük Beslenme Özeti' : 'Daily Nutrition Summary'}</h2>{todays.length ? <div className="nutrition-list">{todays.slice(0, 6).map(meal => <div className="nutrition-row" key={meal.id}><div className="nutrition-row-main"><strong>{meal.name || (tr ? 'Besin' : 'Food')}</strong><small>{meal.mealType || ''}</small></div><strong>{Number(meal.calories) || 0} kcal</strong></div>)}</div> : <p className="nutrition-muted">{tr ? 'Bugün henüz besin eklenmedi.' : 'No foods logged today yet.'}</p>}<a href="/nutrition/history">{tr ? 'Nutrition History sayfasını aç →' : 'View Nutrition History →'}</a></section>
+    <section className="nutrition-card"><h2>{tr ? 'Günlük Beslenme Özeti' : 'Daily Nutrition Summary'}</h2>{todays.length ? <div className="nutrition-list">{todays.slice(0, 6).map(meal => <div className="nutrition-row" key={meal.id}><div className="nutrition-row-main"><strong>{foodDisplayName(meal,tr) || (tr ? 'Besin' : 'Food')}</strong><small>{meal.mealType || ''}</small></div><strong>{Number(meal.calories) || 0} kcal</strong></div>)}</div> : <p className="nutrition-muted">{tr ? 'Bugün henüz besin eklenmedi.' : 'No foods logged today yet.'}</p>}<a href="/nutrition/history">{tr ? 'Nutrition History sayfasını aç →' : 'View Nutrition History →'}</a></section>
   </div></AppLayout>;
 }
+

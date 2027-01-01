@@ -9,7 +9,65 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; min-height: 100vh; }
+/* Keep native form controls consistent with the app's soft, rounded surfaces. */
+select,
+input[type="date"],
+input[type="month"],
+input[type="datetime-local"],
+input[type="time"] {
+  min-height: 40px;
+  border: 1px solid #dfe2ef;
+  border-radius: 9px;
+  padding: 8px 11px;
+  background-color: #fff;
+  color: #262344;
+  font: inherit;
+  color-scheme: light;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+select {
+  appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237747d3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  cursor: pointer;
+}
+select option {
+  margin: 2px 4px;
+  border-radius: 8px;
+  padding: 9px 12px;
+  background: #fff;
+  color: #262344;
+  font: inherit;
+}
+select option:checked { border-radius: 8px; background: #eee8ff; color: #5635a7; }
+select:disabled { cursor: not-allowed; opacity: .65; }
+select:focus-visible,
+input[type="date"]:focus-visible,
+input[type="month"]:focus-visible,
+input[type="datetime-local"]:focus-visible,
+input[type="time"]:focus-visible {
+  outline: none;
+  border-color: #9271df;
+  box-shadow: 0 0 0 3px #7747d326;
+}
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="month"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator { opacity: .75; cursor: pointer; }
+.nutrition-icon-action { display: inline-grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 9px; background: #f0ebff; color: #6944c8; cursor: pointer; }
+.nutrition-icon-action.is-delete { background: #fff0f1; color: #d33a50; }
+.nutrition-icon-action svg { width: 17px; height: 17px; }
+.nutrition-icon-action:hover { filter: brightness(.97); }
 .app-auth-loading { display: grid; min-height: 100vh; place-items: center; color: #28205f; font-weight: 600; }
 .app-data-empty { padding: 14px 0; color: #717790; }
 .app-data-error { margin: 0; border-radius: 10px; padding: 11px 14px; background: #fff0f1; color: #ad263b; }
+
+.nutrition-warning-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(38, 35, 68, .34); backdrop-filter: blur(5px); }
+.nutrition-warning-dialog { position: relative; display: flex; align-items: center; gap: 16px; width: min(460px, 100%); min-height: 150px; border: 1px solid #eceaf3; border-radius: 16px; padding: 36px 48px 32px 26px; background: #fff; box-shadow: 0 22px 70px rgba(37, 31, 65, .2); }
+.nutrition-warning-icon { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border-radius: 13px; background: #fff0f1; color: #d92f47; font-size: 1.35rem; font-weight: 800; }
+.nutrition-warning-dialog p { margin: 0; color: #282746; font-weight: 700; line-height: 1.5; }
+.nutrition-warning-close { position: absolute; top: 11px; right: 12px; display: grid; width: 28px; height: 28px; place-items: center; border: 0; border-radius: 7px; background: transparent; color: #6e6d83; font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.nutrition-warning-close:hover { background: #f3f1f8; }
+@media (max-width: 480px) { .nutrition-warning-dialog { min-height: 130px; padding: 32px 38px 26px 20px; } }
 
