@@ -3,6 +3,6 @@ export function formatStudyDuration(totalMinutes: number, isTurkish: boolean): s
   const hours = Math.floor(safeMinutes / 60);
   const minutes = safeMinutes % 60;
 
-  if (isTurkish) return `${hours} saat ${minutes} dakika`;
-  return `${hours} ${hours === 1 ? 'hour' : 'hours'} ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+  if (isTurkish) return `${hours}s ${minutes}dk`;
+  return `${hours}h ${minutes}m`;
 }

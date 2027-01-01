@@ -62,7 +62,6 @@ export default function OverviewPage() {
   const meals = useUserRecords<DataRecord>('meals');
   const sessions = useUserRecords<DataRecord>('studySessions');
   const tasksData = useUserRecords<DataRecord>('tasks');
-  const goalsData = useUserRecords<DataRecord>('goals');
   const currentLanguage = i18n.resolvedLanguage?.startsWith('tr') ? 'tr' : 'en';
   const locale = currentLanguage === 'tr' ? 'tr-TR' : 'en-US';
   const now = new Date();
@@ -80,26 +79,21 @@ export default function OverviewPage() {
   const todaysMeals = meals.records.filter((item) => textValue(item, 'date', 'mealDate') === todayKey || recordDate(item, 'date', 'mealDate')?.toDateString() === now.toDateString());
   const todaysSessions = sessions.records.filter((item) => textValue(item, 'date', 'sessionDate') === todayKey || recordDate(item, 'date', 'sessionDate')?.toDateString() === now.toDateString());
   const calories = todaysMeals.reduce((sum, item) => sum + (Number(item.calories) || 0), 0);
-  const studyMinutes = todaysSessions.reduce((sum, item) => sum + minutesFor(item), 0);
+  const completedTodaysSessions = todaysSessions.filter((item) => item.completed === true || item.source === 'timer');
+  const studyMinutes = completedTodaysSessions.reduce((sum, item) => sum + minutesFor(item), 0);
+  const plannedStudyMinutes = todaysSessions.reduce((sum, item) => sum + Number(item.plannedDurationMinutes || minutesFor(item)), 0);
+  const effectiveStudyGoal = dailyStudyGoal || plannedStudyMinutes;
   const todaysTasks = useMemo(() => tasksData.records.filter((item) => {
     const due = recordDate(item, 'dueDate', 'due') ?? asDate(item.dueDate ?? item.due);
     return !due || due >= new Date(new Date().setHours(0, 0, 0, 0));
   }).sort((a, b) => (recordDate(a, 'dueDate', 'due')?.getTime() ?? Infinity) - (recordDate(b, 'dueDate', 'due')?.getTime() ?? Infinity)).slice(0, 3), [tasksData.records]);
-  const goalProgress = goalsData.records.map((goal) => {
-    const target = Number(goal.target ?? goal.targetValue ?? 0);
-    const current = Number(goal.current ?? goal.currentValue ?? goal.progress ?? 0);
-    const percent = goal.completed === true ? 100 : target > 0 ? Math.min(100, Math.round(current / target * 100)) : Math.min(100, current);
-    return { goal, percent };
-  }).slice(0, 4);
-  const currentWeekGoals = goalsData.records.filter((goal) => goal.period === 'weekly' || goal.frequency === 'weekly' || goal.weekly === true);
-  const weeklyGoals = currentWeekGoals.length ? currentWeekGoals : goalsData.records;
-  const completedWeeklyGoals = weeklyGoals.filter((goal) => goal.completed === true).length;
-  const weeklyGoalPercent = weeklyGoals.length ? Math.round(completedWeeklyGoals / weeklyGoals.length * 100) : 0;
+  const completedTasks = tasksData.records.filter((task) => task.completed === true).length;
+  const taskCompletionPercent = tasksData.records.length ? Math.round(completedTasks / tasksData.records.length * 100) : 0;
   const recentExpenses = [...transactions.records].filter((item) => item.type === 'expense').sort((a, b) => (recordDate(b, 'date')?.getTime() ?? 0) - (recordDate(a, 'date')?.getTime() ?? 0)).slice(0, 3);
   const recentMeals = [...meals.records].sort((a, b) => (recordDate(b, 'date', 'mealDate')?.getTime() ?? 0) - (recordDate(a, 'date', 'mealDate')?.getTime() ?? 0)).slice(0, 3);
   const recentSessions = [...todaysSessions].sort((a, b) => textValue(a, 'startTime').localeCompare(textValue(b, 'startTime'))).slice(0, 3);
-  const loading = transactions.loading || budgetSettings.loading || meals.loading || sessions.loading || tasksData.loading || goalsData.loading;
-  const error = transactions.error || budgetSettings.error || meals.error || sessions.error || tasksData.error || goalsData.error;
+  const loading = transactions.loading || budgetSettings.loading || meals.loading || sessions.loading || tasksData.loading;
+  const error = transactions.error || budgetSettings.error || meals.error || sessions.error || tasksData.error;
   const currency = String(settings?.currency || localStorage.getItem('studentlife-currency') || 'TRY');
   const money = (amount: number) => new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
   const dateLabel = (value: unknown) => {
@@ -124,13 +118,12 @@ export default function OverviewPage() {
           <div className="overview-summary-grid">
             <MetricCard icon="▣" tone="purple" title={t('remainingBudget')} value={money(remaining)} detail={`${t('of')} ${money(monthlyBudget)}`} progress={monthlyBudget ? Math.max(0, 100 - monthBudgetProgress) : 0} />
             <MetricCard icon="♡" tone="green" title={t('dailyCalories')} value={`${calories} kcal`} detail={dailyCalorieGoal ? `${t('of')} ${dailyCalorieGoal} kcal` : t('goalNotSet')} progress={dailyCalorieGoal ? Math.min(100, Math.round(calories / dailyCalorieGoal * 100)) : 0} />
-            <MetricCard icon="♙" tone="blue" title={t('studyTimeToday')} value={formatStudyDuration(studyMinutes, currentLanguage === 'tr')} detail={dailyStudyGoal ? `${t('dailyGoal')}: ${formatStudyDuration(dailyStudyGoal, currentLanguage === 'tr')}` : t('goalNotSet')} progress={dailyStudyGoal ? Math.min(100, Math.round(studyMinutes / dailyStudyGoal * 100)) : 0} />
-            <MetricCard icon="◎" tone="orange" title={t('weeklyGoals')} value={`${completedWeeklyGoals} / ${weeklyGoals.length}`} detail={t('goalsCompleted')} progress={weeklyGoalPercent} />
+            <MetricCard icon="♙" tone="blue" title={t('studyTimeToday')} value={formatStudyDuration(studyMinutes, currentLanguage === 'tr')} detail={effectiveStudyGoal ? `${t('completed')}: ${formatStudyDuration(studyMinutes, currentLanguage === 'tr')} / ${formatStudyDuration(effectiveStudyGoal, currentLanguage === 'tr')}` : `${completedTodaysSessions.length} ${t('studySessionsCount')}`} progress={effectiveStudyGoal ? Math.min(100, Math.round(studyMinutes / effectiveStudyGoal * 100)) : (completedTodaysSessions.length ? 100 : 0)} />
+            <MetricCard icon="☑" tone="orange" title={t('tasksCompleted')} value={`${completedTasks} / ${tasksData.records.length}`} detail={t('tasksCompleted')} progress={taskCompletionPercent} />
           </div>
 
           <div className="overview-feature-grid">
             <section className="overview-panel"><PanelTitle icon="▦" title={t('upcomingTasks')} href="/study-planner" /><div className="overview-task-list">{todaysTasks.map((task) => { const title = textValue(task, 'title', 'name', 'description'); return <label className={`overview-task-row${task.completed === true ? ' is-complete' : ''}`} key={task.id}><span className="overview-list-icon">▤</span><span className="overview-task-copy"><b>{title}</b><small>{t('due')}: {dateLabel(task.dueDate ?? task.due)}</small></span>{task.category != null && <span className="overview-task-tag">{String(task.category)}</span>}<input type="checkbox" checked={task.completed === true} onChange={() => void handleTaskToggle(task)} aria-label={title} /></label>; })}{todaysTasks.length === 0 && <p className="app-data-empty">{t('noUpcomingTasks')}</p>}</div></section>
-            <section className="overview-panel"><PanelTitle icon="▥" title={t('weeklyGoalProgress')} href="/reports" /><div className="overview-goal-list">{goalProgress.map(({ goal, percent }) => <div className="overview-goal-row" key={goal.id}><span className="overview-goal-icon">◎</span><b>{textValue(goal, 'title', 'name')}</b><span className="overview-goal-track"><i style={{ width: `${percent}%` }} /></span><strong>{percent}%</strong>{percent === 100 && <span className="overview-goal-check">✓</span>}</div>)}{goalProgress.length === 0 && <p className="app-data-empty">{t('noGoals')}</p>}</div></section>
           </div>
 
           <div className="overview-activity-grid">

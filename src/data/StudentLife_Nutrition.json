@@ -355,7 +355,7 @@
     {
       "id": "new-beef-meatball-fried",
       "name": "Beef meatballs, pan-fried (recipe-derived)",
-      "nameTr": "Kızartılmış köfte (dana etli); besin değerleri tarif standardı belirlendikten sonra hesaplanacak.",
+      "nameTr": "Kızartılmış köfte (dana etli)",
       "category": "Et ve Tavuk Yemekleri",
       "calories": 270,
       "protein": 17,
@@ -369,7 +369,7 @@
     {
       "id": "new-beef-meatball-stewed",
       "name": "Beef meatballs, stewed (recipe-derived)",
-      "nameTr": "Sulu köfte (dana etli); besin değerleri tarif standardı belirlendikten sonra hesaplanacak.",
+      "nameTr": "Sulu köfte (dana etli)",
       "category": "Et ve Tavuk Yemekleri",
       "calories": 165,
       "protein": 14,
@@ -425,7 +425,7 @@
     },
     {
       "id": "usda-2708856",
-      "name": "Pasta with cream sauce, home recipe",
+      "name": "Pasta with cream sauce",
       "nameTr": "Kremalı makarna",
       "category": "Makarna ve Hamur İşleri",
       "calories": 154,
@@ -439,7 +439,7 @@
     },
     {
       "id": "usda-2708868",
-      "name": "Pasta with cream sauce and poultry, home recipe (FDC 2708868)",
+      "name": "Pasta with cream sauce and poultry",
       "nameTr": "Kremalı tavuklu makarna",
       "category": "Makarna ve Hamur İşleri",
       "calories": 157,
@@ -453,7 +453,7 @@
     },
     {
       "id": "new-kiymali-pasta",
-      "name": "Turkish pasta with minced beef (separate recipe needed)",
+      "name": "Turkish pasta with minced beef",
       "nameTr": "Kıymalı makarna",
       "category": "Makarna ve Hamur İşleri",
       "calories": 165,
@@ -495,7 +495,7 @@
     },
     {
       "id": "new-salcali-pasta",
-      "name": "Turkish tomato-paste pasta (separate recipe needed)",
+      "name": "Turkish tomato-paste pasta",
       "nameTr": "Salçalı makarna",
       "category": "Makarna ve Hamur İşleri",
       "calories": 150,
@@ -509,7 +509,7 @@
     },
     {
       "id": "usda-2710836",
-      "name": "Pear, Anjou, green, with skin, raw",
+      "name": "Pear",
       "nameTr": "Armut",
       "category": "Meyveler ve Meyve Suları",
       "calories": 57.3,
@@ -522,7 +522,7 @@
     },
     {
       "id": "usda-1750340",
-      "name": "Apples, fuji, with skin, raw",
+      "name": "Apple",
       "nameTr": "Elma",
       "category": "Meyveler ve Meyve Suları",
       "calories": 58.2,
@@ -535,7 +535,7 @@
     },
     {
       "id": "usda-2710837",
-      "name": "Plum, black, with skin, raw",
+      "name": "Plum",
       "nameTr": "Erik",
       "category": "Meyveler ve Meyve Suları",
       "calories": 52.7,
@@ -548,7 +548,7 @@
     },
     {
       "id": "usda-746770",
-      "name": "Melons, cantaloupe, raw",
+      "name": "Melon",
       "nameTr": "Kavun",
       "category": "Meyveler ve Meyve Suları",
       "calories": 34,
@@ -561,7 +561,7 @@
     },
     {
       "id": "usda-2710815",
-      "name": "Apricot, with skin, raw",
+      "name": "Apricot",
       "nameTr": "Kayısı",
       "category": "Meyveler ve Meyve Suları",
       "calories": 43.5,
@@ -574,7 +574,7 @@
     },
     {
       "id": "usda-2710831",
-      "name": "Kiwifruit (kiwi), green, peeled, raw",
+      "name": "Kiwifruit (kiwi)",
       "nameTr": "Kivi",
       "category": "Meyveler ve Meyve Suları",
       "calories": 58.5,
@@ -600,7 +600,7 @@
     },
     {
       "id": "usda-2710832",
-      "name": "Mandarin, seedless, peeled, raw",
+      "name": "Mandarin",
       "nameTr": "Mandalina",
       "category": "Meyveler ve Meyve Suları",
       "calories": 55.6,
@@ -613,7 +613,7 @@
     },
     {
       "id": "usda-1105314",
-      "name": "Bananas, ripe and slightly ripe, raw",
+      "name": "Banana",
       "nameTr": "Muz",
       "category": "Meyveler ve Meyve Suları",
       "calories": 97,
@@ -626,7 +626,7 @@
     },
     {
       "id": "usda-746771",
-      "name": "Oranges, raw, navels",
+      "name": "Orange",
       "nameTr": "Portakal",
       "category": "Meyveler ve Meyve Suları",
       "calories": 47,
@@ -639,7 +639,7 @@
     },
     {
       "id": "usda-2346409",
-      "name": "Strawberries, raw",
+      "name": "Strawberry",
       "nameTr": "Çilek",
       "category": "Meyveler ve Meyve Suları",
       "calories": 32.7,
@@ -652,7 +652,7 @@
     },
     {
       "id": "usda-2346412",
-      "name": "Grapes, red, seedless, raw",
+      "name": "Grapes",
       "nameTr": "Üzüm",
       "category": "Meyveler ve Meyve Suları",
       "calories": 77.2,
@@ -720,20 +720,6 @@
       "categoryEn": "Cheese"
     },
     {
-      "id": "usda-2708440",
-      "name": "Bulgur, NS as to fat",
-      "nameTr": "Bulgur (yağ miktarı belirtilmemiş)",
-      "category": "Pilav ve Tahıllar",
-      "calories": 83,
-      "protein": 3.06,
-      "carbohydrates": 18.5,
-      "fat": 0.24,
-      "defaultPortion": 690,
-      "nutritionBasis": "per 100 g",
-      "fdcId": 2708440,
-      "categoryEn": "Rice and Grains"
-    },
-    {
       "id": "usda-2708438",
       "name": "Bulgur, no added fat",
       "nameTr": "Bulgur (yağsız pişmiş)",
@@ -749,7 +735,7 @@
     },
     {
       "id": "usda-2708439",
-      "name": "Bulgur, fat added",
+      "name": "Bulgur pilaf, fat added",
       "nameTr": "Bulgur pilavı",
       "category": "Pilav ve Tahıllar",
       "calories": 121,
@@ -817,7 +803,7 @@
     },
     {
       "id": "usda-1999634",
-      "name": "Tomato, roma",
+      "name": "Tomato",
       "nameTr": "Domates",
       "category": "Sebze ve Sebze Ürünleri",
       "calories": 19,
@@ -856,7 +842,7 @@
     },
     {
       "id": "usda-2258586",
-      "name": "Carrots, mature, raw",
+      "name": "Carrots, raw",
       "nameTr": "Havuç",
       "category": "Sebze ve Sebze Ürünleri",
       "calories": 45,
@@ -869,7 +855,7 @@
     },
     {
       "id": "usda-1999633",
-      "name": "Spinach, mature",
+      "name": "Spinach",
       "nameTr": "Ispanak",
       "category": "Sebze ve Sebze Ürünleri",
       "calories": 21.6,
@@ -882,7 +868,7 @@
     },
     {
       "id": "usda-2685568",
-      "name": "Squash, summer, green, zucchini, includes skin, raw",
+      "name": "Squash, raw",
       "nameTr": "Kabak",
       "category": "Sebze ve Sebze Ürünleri",
       "calories": 16,
@@ -960,7 +946,7 @@
     },
     {
       "id": "usda-746769",
-      "name": "Lettuce, cos or romaine, raw",
+      "name": "Lettuce, raw",
       "nameTr": "Marul",
       "category": "Sebze ve Sebze Ürünleri",
       "calories": 17,
@@ -986,7 +972,7 @@
     },
     {
       "id": "usda-2346403",
-      "name": "Potatoes, gold, without skin, raw",
+      "name": "Potatoes, raw",
       "nameTr": "Patates",
       "category": "Sebze ve Sebze Ürünleri",
       "calories": 71.6,
@@ -1040,7 +1026,7 @@
     },
     {
       "id": "usda-2346406",
-      "name": "Cucumber, with peel, raw",
+      "name": "Cucumber",
       "nameTr": "Salatalık",
       "category": "Sebze ve Sebze Ürünleri",
       "calories": 13.9,
@@ -1079,7 +1065,7 @@
     },
     {
       "id": "usda-790646",
-      "name": "Onions, yellow, raw",
+      "name": "Onions, raw",
       "nameTr": "Soğan",
       "category": "Sebze ve Sebze Ürünleri",
       "calories": 38,
@@ -1092,7 +1078,7 @@
     },
     {
       "id": "usda-2710826",
-      "name": "Corn, sweet, yellow and white kernels,  fresh, raw",
+      "name": "Corn, fresh, raw",
       "nameTr": "Tatlı mısır",
       "category": "Sebze ve Sebze Ürünleri",
       "calories": 72.9,
@@ -1172,7 +1158,7 @@
     {
       "id": "usda-2709072",
       "name": "Stuffed pepper, with meat",
-      "nameTr": "Etli biber dolması (incele)",
+      "nameTr": "Etli biber dolması",
       "category": "Türk Yemekleri",
       "calories": 198,
       "protein": 9.2,
@@ -1242,7 +1228,7 @@
     {
       "id": "usda-2709619",
       "name": "Spinach, fresh, cooked with butter or margarine",
-      "nameTr": "Ispanak yemeği (tereyağlı/margarinli – incele)",
+      "nameTr": "Ispanak yemeği (tereyağlı/margarinli)",
       "category": "Türk Yemekleri",
       "calories": 55,
       "protein": 3.33,
@@ -1270,7 +1256,7 @@
     {
       "id": "usda-2706659",
       "name": "Stuffed grape leaves with lamb and rice",
-      "nameTr": "Kuzu etli yaprak sarma (incele)",
+      "nameTr": "Kuzu etli yaprak sarma",
       "category": "Türk Yemekleri",
       "calories": 271,
       "protein": 8.17,
@@ -1312,7 +1298,7 @@
     {
       "id": "usda-2710051",
       "name": "Eggplant with cheese and tomato sauce",
-      "nameTr": "Patlıcanlı peynirli yemek (incele)",
+      "nameTr": "Patlıcanlı peynirli yemek",
       "category": "Türk Yemekleri",
       "calories": 90,
       "protein": 6.16,
@@ -1326,7 +1312,7 @@
     {
       "id": "usda-2709860",
       "name": "Green beans, fresh, cooked with butter or margarine",
-      "nameTr": "Taze fasulye (tereyağlı/margarinli – incele)",
+      "nameTr": "Taze fasulye (tereyağlı/margarinli)",
       "category": "Türk Yemekleri",
       "calories": 61,
       "protein": 2,
@@ -1437,8 +1423,8 @@
     },
     {
       "id": "usda-2707277",
-      "name": "Egg omelet or scrambled egg, with potatoes and/or onions, fat added",
-      "nameTr": "Patatesli yumurta (geçici USDA karşılığı)",
+      "name": "Egg omelet or scrambled egg, with potatoes, fat added",
+      "nameTr": "Patatesli yumurta",
       "category": "Yumurta Yemekleri",
       "calories": 172,
       "protein": 10.4,
@@ -1465,7 +1451,7 @@
     },
     {
       "id": "new-tariff-onion-egg",
-      "name": "Egg omelet or scrambled egg with onions (separate recipe needed)",
+      "name": "Egg omelet or scrambled egg with onions",
       "nameTr": "Soğanlı yumurta",
       "category": "Yumurta Yemekleri",
       "calories": 175,

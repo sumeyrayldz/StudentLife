@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { changeAppLanguage } from '../../i18n';
 import './register-page.css';
 
 type FieldIconName = 'person' | 'mail' | 'lock';
@@ -19,7 +20,8 @@ export default function RegisterPage() {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [errorKey, setErrorKey] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage?.startsWith('tr') ? 'tr' : 'en';
 
   const handleRegister = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -58,6 +60,7 @@ export default function RegisterPage() {
       </section>
 
       <section className="register-form-panel" aria-labelledby="register-title">
+        <div className="auth-language-control"><button className="app-language-button" type="button" aria-label={t('language')} onClick={() => changeAppLanguage(language === 'tr' ? 'en' : 'tr')}><img className="app-language-flag" src={language === 'en' ? '/images/flag-uk.png' : '/images/flag-tr.png'} alt="" /><span>{language.toUpperCase()}</span></button></div>
         <div className="register-card">
           <h1 id="register-title">{t('createAccountTitle')}</h1>
           <p className="register-intro">{t('createAccountIntro')}</p>

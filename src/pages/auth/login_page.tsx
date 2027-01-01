@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { changeAppLanguage } from '../../i18n';
 import './register-page.css';
 
 type LoginIconName = 'mail' | 'lock';
@@ -17,8 +18,12 @@ export default function LoginPage() {
   const [errorKey, setErrorKey] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [noticeKey, setNoticeKey] = useState('');
+  const [email, setEmail] = useState('');
   const emailRef = useRef<HTMLInputElement>(null);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const rememberedEmail = localStorage.getItem('studentlife-remembered-email') || '';
+  const rememberLocked = !!email.trim() && email.trim().toLowerCase() === rememberedEmail.toLowerCase();
+  const language = i18n.resolvedLanguage?.startsWith('tr') ? 'tr' : 'en';
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -65,13 +70,14 @@ export default function LoginPage() {
       </section>
 
       <section className="register-form-panel" aria-labelledby="login-title">
+        <div className="auth-language-control"><button className="app-language-button" type="button" aria-label={t('language')} onClick={() => changeAppLanguage(language === 'tr' ? 'en' : 'tr')}><img className="app-language-flag" src={language === 'en' ? '/images/flag-uk.png' : '/images/flag-tr.png'} alt="" /><span>{language.toUpperCase()}</span></button></div>
         <div className="register-card login-card">
           <h1 id="login-title">{t('loginTitle')}</h1>
           <p className="login-intro">{t('loginIntro')}</p>
           <form className="login-form" onSubmit={handleLogin}>
             <label className="register-field">
               <span>{t('emailAddress')}</span>
-              <span className="register-input-wrap"><LoginFieldIcon name="mail" /><input ref={emailRef} required name="email" type="email" placeholder={t('enterEmail')} autoComplete="email" /></span>
+              <span className="register-input-wrap"><LoginFieldIcon name="mail" /><input ref={emailRef} required name="email" type="email" placeholder={t('enterEmail')} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></span>
             </label>
             <label className="register-field">
               <span>{t('password')}</span>
@@ -86,7 +92,7 @@ export default function LoginPage() {
               </span>
             </label>
             <div className="login-options">
-              <label className="login-remember"><input type="checkbox" name="remember" /> {t('rememberMe')}</label>
+              <label className={`login-remember${rememberLocked ? ' is-locked' : ''}`}><input type="checkbox" name="remember" defaultChecked={rememberLocked} disabled={rememberLocked} />{rememberLocked && <input type="hidden" name="remember" value="on" />} {t('rememberMe')}</label>
               <button className="login-forgot" type="button" onClick={() => void handlePasswordReset()}>{t('forgotPassword')}</button>
             </div>
             {errorKey && <p className="auth-error-message" role="alert">{t(errorKey)}</p>}

@@ -1,4 +1,4 @@
-{
+﻿{
     "overview":  "Overview",
     "budget":  "Budget",
     "nutrition":  "Nutrition",
@@ -45,9 +45,9 @@
     "enterPassword":  "Enter your password",
     "rememberMe":  "Remember me",
     "forgotPassword":  "Forgot password?",
-    "dontHaveAccount":  "Donâ€™t have an account?",
+    "dontHaveAccount":  "Don't have an account?",
     "loginBrandHeadline":  "Your student life, in balance.",
-    "loginBrandDescription":  "Manage your budget, track your nutrition, plan your studies, and reach your goalsâ€”all in one place.",
+    "loginBrandDescription":  "Manage your budget, track your nutrition, plan your studies, and reach your goal. All in one place.",
     "budgetPageTitle":  "Budget",
     "nutritionPageTitle":  "Nutrition",
     "studyPageTitle":  "Study Planner",
@@ -217,5 +217,6 @@
     "totalCategoryLimits":  "Total category limits",
     "categoryOverLimitNotice":  "Category spending is over its limit. This warning will remain until the end of the month.",
     "total":  "Total",
-    "categoryLimitsExceedBudget":  "Category limits cannot exceed your monthly budget."
+    "categoryLimitsExceedBudget":  "Category limits cannot exceed your monthly budget.",
+    "language":  "Language"
 }

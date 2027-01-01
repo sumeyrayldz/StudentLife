@@ -80,7 +80,7 @@ export default function AppLayout({ activePage, pageTitle, children, mainClassNa
   const weekStart = new Date(todayDate); weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
   const weekStartKey = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, '0')}-${String(weekStart.getDate()).padStart(2, '0')}`;
   const settings = budgetSettings.records.find((item) => item.id === 'current');
-  const alertSettings = (settings?.alerts ?? {}) as { category?: boolean; threshold?: boolean };
+  const alertSettings = (settings?.alerts ?? {}) as { category?: boolean; threshold?: boolean; newMonth?: boolean };
   const generatedNotifications: PanelNotification[] = [];
   tasks.records.forEach((task) => {
     const due = notificationDate(task.dueDate ?? task.due);
@@ -95,6 +95,10 @@ export default function AppLayout({ activePage, pageTitle, children, mainClassNa
   const monthlyBudget = Number(settings?.monthlyBudget) || 0;
   const categoryLimits = (settings?.categoryLimits ?? {}) as Record<string, number>;
   const monthKey = todayKey.slice(0, 7);
+  if (alertSettings.newMonth && today.getDate() === 1) {
+    const id = `budget-new-month-${monthKey}`;
+    generatedNotifications.push({ id, text: tr ? 'Yeni ay başladı. Bütçenizi ve harcamalarınızı gözden geçirin.' : 'A new month has started. Review your budget and spending.', date: todayKey, read: readGenerated.includes(id), kind: 'budget' });
+  }
   if (alertSettings.category) Object.entries(categoryLimits).forEach(([category, limit]) => {
     if (Number(limit) <= 0) return;
     const spent = transactions.records.filter((item) => item.type === 'expense' && item.category === category && notificationDate(item.date).startsWith(monthKey)).reduce((sum, item) => sum + Math.abs(Number(item.amount) || 0), 0);

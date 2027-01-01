@@ -14,7 +14,8 @@
 .register-art-copy h2 { margin: 0 0 20px; font-size: clamp(2rem, 3.5vw, 3.15rem); letter-spacing: -0.045em; line-height: 1.12; }
 .register-art-copy p { max-width: 570px; margin: 0; color: #414969; font-size: clamp(1.05rem, 1.6vw, 1.35rem); line-height: 1.55; }
 .register-illustration { display: block; width: min(100%, 780px); max-height: min(47vh, 460px); margin: auto auto 0; object-fit: contain; mix-blend-mode: multiply; }
-.register-form-panel { display: grid; min-width: 0; place-items: center; padding: clamp(20px, 4vw, 56px); }
+.register-form-panel { position: relative; display: grid; min-width: 0; place-items: center; padding: clamp(20px, 4vw, 56px); }
+.auth-language-control { position: absolute; top: 20px; right: 24px; }
 .register-card { width: min(100%, 560px); padding: clamp(30px, 4vw, 56px); border: 1px solid #ffffffc9; border-radius: 28px; background: #ffffffeb; box-shadow: 0 24px 70px #4436a012; }
 .register-card h1 { margin: 0 0 10px; color: var(--register-ink); font-size: clamp(2rem, 3vw, 2.7rem); letter-spacing: -0.045em; line-height: 1.12; }
 .register-intro { margin: 0 0 30px; color: #68718c; font-size: 1.05rem; line-height: 1.55; }
@@ -45,6 +46,8 @@
 .login-options { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #252b49; font-size: 0.9rem; }
 .login-remember { display: inline-flex; align-items: center; gap: 9px; }
 .login-remember input { width: 19px; height: 19px; margin: 0; accent-color: #5642bd; }
+.login-remember.is-locked { color: #777e99; }
+.login-remember input:disabled { opacity: .75; }
 .login-forgot { border: 0; padding: 0; background: none; color: #4c3abc; cursor: pointer; font: inherit; font-weight: 650; }
 .login-submit { display: grid; min-height: 56px; place-items: center; border: 0; border-radius: 12px; background: linear-gradient(100deg, #443bb0, #5541bc); color: #fff; cursor: pointer; font: inherit; font-size: 1.08rem; font-weight: 700; text-decoration: none; }
 .login-submit:hover { background: #3f35a8; }

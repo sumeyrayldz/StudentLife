@@ -7,6 +7,9 @@
 .study-dashboard-cta:disabled { cursor: wait; opacity: .6; }
 .study-overview-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
 .study-overview-metrics article { display: flex; min-width: 0; min-height: 116px; align-items: center; gap: 13px; border: 1px solid #e3e0f0; border-radius: 17px; padding: 16px; background: #fff; box-shadow: 0 6px 24px #34226f0a; }
+.study-overview-ring { position: relative; display: grid; width: 72px; height: 72px; flex: 0 0 72px; place-items: center; border-radius: 50%; background: conic-gradient(#498ce9 var(--progress), #e7e8ee 0); color: #171c45; font-size: .86rem; font-weight: 750; }
+.study-overview-ring::before { position: absolute; inset: 6px; z-index: 0; border-radius: 50%; background: white; content: ''; }
+.study-overview-ring { isolation: isolate; }
 .study-overview-icon { display: grid; width: 48px; height: 48px; flex: 0 0 48px; place-items: center; border-radius: 14px; background: #f0eaff; color: #7043ce; font-size: 1.7rem; }
 .study-overview-metrics article div { display: grid; min-width: 0; gap: 4px; }
 .study-overview-metrics small, .study-timer-week small { color: #77758e; font-size: .78rem; }
@@ -57,6 +60,8 @@
 .study-course-card-top button { border: 0; background: transparent; color: #7d7992; cursor: pointer; font-size: 1.3rem; }
 .study-course-card h2 { margin: 14px 0 4px; font-size: 1.15rem; }
 .study-course-card > p { min-height: 19px; margin: 0; color: #858198; font-size: .82rem; }
+.study-course-card > p.study-course-code { min-height: 0; margin: 4px 0; color: #675a91; font-weight: 650; }
+.study-course-card > p.study-course-no-target { min-height: 0; margin-top: 20px; }
 .study-course-total { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; border-radius: 10px; padding: 10px; background: color-mix(in srgb, var(--course-color, #7650d4) 8%, white); font-size: .78rem; }
 .study-course-total span { color: #77758e; }
 .study-course-total strong { color: var(--course-color, #7650d4); white-space: nowrap; }

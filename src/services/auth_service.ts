@@ -27,7 +27,9 @@ export async function registerWithEmailPassword(name: string, email: string, pas
 export async function loginWithEmailPassword(email: string, password: string, remember = true): Promise<UserCredential> {
   const auth = requireFirebaseAuth();
   await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
-  return signInWithEmailAndPassword(auth, email.trim(), password);
+  const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+  if (remember) window.localStorage.setItem('studentlife-remembered-email', email.trim());
+  return credential;
 }
 
 export async function sendPasswordReset(email: string): Promise<void> {

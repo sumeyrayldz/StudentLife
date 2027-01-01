@@ -7,7 +7,7 @@ import StudyTabs from './study_tabs';
 import { formatStudyDuration } from '../../utils/formatStudyDuration';
 import './study-dashboard.css';
 
-type Course = Record<string, unknown> & { id: string; name?: string; title?: string; instructor?: string; weeklyTarget?: number; color?: string };
+type Course = Record<string, unknown> & { id: string; name?: string; title?: string; courseCode?: string; instructor?: string; weeklyTarget?: number; color?: string };
 type StudySession = Record<string, unknown> & { id: string; date?: string; subject?: string; title?: string; durationMinutes?: number; startTime?: string; endTime?: string; completed?: boolean; source?: string };
 const dateValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const duration = (session: StudySession) => Number(session.durationMinutes) || (session.startTime && session.endTime ? Math.max(0, (Number(session.endTime.slice(0, 2)) * 60 + Number(session.endTime.slice(3, 5))) - (Number(session.startTime.slice(0, 2)) * 60 + Number(session.startTime.slice(3, 5)))) : 0);
@@ -21,6 +21,7 @@ export default function CoursesPage() {
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   const [name, setName] = useState('');
   const [instructor, setInstructor] = useState('');
+  const [courseCode, setCourseCode] = useState('');
   const [weeklyTarget, setWeeklyTarget] = useState('3');
   const [color, setColor] = useState(palette[0]);
   const [saving, setSaving] = useState(false);
@@ -34,14 +35,14 @@ export default function CoursesPage() {
   const actualSessions = sessions.records.filter((session) => session.completed === true || session.source === 'timer');
   const formatHours = (value: number) => formatStudyDuration(value, isTurkish);
 
-  const resetForm = () => { setName(''); setInstructor(''); setWeeklyTarget('3'); setColor(palette[0]); setEditingCourse(null); setFormOpen(false); };
+  const resetForm = () => { setName(''); setInstructor(''); setCourseCode(''); setWeeklyTarget('3'); setColor(palette[0]); setEditingCourse(null); setFormOpen(false); };
   const openAddForm = () => {
     if (formOpen && !editingCourse) { resetForm(); return; }
-    setEditingCourse(null); setName(''); setInstructor(''); setWeeklyTarget('3'); setColor(palette[courses.records.length % palette.length]); setError(''); setFormOpen(true);
+    setEditingCourse(null); setName(''); setInstructor(''); setCourseCode(''); setWeeklyTarget('3'); setColor(palette[courses.records.length % palette.length]); setError(''); setFormOpen(true);
   };
   const openEditForm = (course: Course) => {
-    setEditingCourse(course); setName(String(course.name ?? course.title ?? '')); setInstructor(String(course.instructor ?? ''));
-    setWeeklyTarget(String(Number(course.weeklyTarget) || 3)); setColor(String(course.color ?? palette[0])); setError(''); setFormOpen(true);
+    setEditingCourse(course); setName(String(course.name ?? course.title ?? '')); setInstructor(String(course.instructor ?? '')); setCourseCode(String(course.courseCode ?? ''));
+    setWeeklyTarget(String(Number(course.weeklyTarget) || 0)); setColor(String(course.color ?? palette[0])); setError(''); setFormOpen(true);
   };
   const saveCourse = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setError('');
@@ -51,7 +52,7 @@ export default function CoursesPage() {
     }
     setSaving(true);
     try {
-      const data = { name: name.trim(), title: name.trim(), instructor: instructor.trim(), weeklyTarget: Number(weeklyTarget), color };
+      const data = { name: name.trim(), title: name.trim(), courseCode: courseCode.trim(), instructor: instructor.trim(), weeklyTarget: Number(weeklyTarget), color };
       if (editingCourse) await updateUserRecord('courses', editingCourse.id, data);
       else await createUserRecord('courses', data);
       resetForm();
@@ -65,8 +66,9 @@ export default function CoursesPage() {
     {(error || courses.error || sessions.error) && <p className="data-page-error" role="alert">{error === 'duplicateCourse' ? (isTurkish ? 'Bu ders zaten eklenmiş.' : 'This course has already been added.') : t(error || courses.error || sessions.error)}</p>}
     {formOpen && <form className="study-course-form" onSubmit={(event) => void saveCourse(event)}>
       <label>{isTurkish ? 'Ders adı' : 'Course name'}<input required value={name} onChange={(event) => setName(event.target.value)} placeholder={isTurkish ? 'Örn. Biyoloji' : 'e.g. Biology'} /></label>
+      <label>{isTurkish ? 'Ders kodu (isteğe bağlı)' : 'Course code (optional)'}<input value={courseCode} onChange={(event) => setCourseCode(event.target.value)} /></label>
       <label>{isTurkish ? 'Öğretmen (isteğe bağlı)' : 'Instructor (optional)'}<input value={instructor} onChange={(event) => setInstructor(event.target.value)} /></label>
-      <label>{isTurkish ? 'Haftalık hedef (saat)' : 'Weekly target (hours)'}<input required min="1" max="80" type="number" value={weeklyTarget} onChange={(event) => setWeeklyTarget(event.target.value)} /></label>
+      <label>{isTurkish ? 'Haftalık hedef (s)' : 'Weekly target (h)'}<input required min="0" max="80" type="number" value={weeklyTarget} onChange={(event) => setWeeklyTarget(event.target.value)} /></label>
       <label className="study-course-color-field">{isTurkish ? 'Ders rengi' : 'Course color'}<span><input type="color" value={color} onChange={(event) => setColor(event.target.value)} /><small>{color.toUpperCase()}</small></span></label>
       <div className="study-course-form-actions"><button className="study-dashboard-cta" disabled={saving} type="submit">{saving ? t('authSubmitting') : editingCourse ? (isTurkish ? 'Değişiklikleri kaydet' : 'Save changes') : t('save')}</button>{editingCourse && <button type="button" onClick={resetForm}>{t('cancel')}</button>}</div>
     </form>}
@@ -79,11 +81,10 @@ export default function CoursesPage() {
         const target = Math.max(0, Number(course.weeklyTarget) || 0) * 60;
         const percent = target ? Math.min(100, Math.round(actualThisWeek / target * 100)) : 0;
         return <article className="study-course-card" key={course.id} style={{ '--course-color': String(course.color ?? palette[index % palette.length]) } as CSSProperties}>
-          <div className="study-course-card-top"><span className="study-course-mark">{courseName.slice(0, 1).toLocaleUpperCase()}</span><div className="study-course-card-actions"><button type="button" onClick={() => openEditForm(course)} aria-label={`${isTurkish ? 'Düzenle' : 'Edit'} ${courseName}`}>✎</button><button type="button" onClick={() => void removeCourse(course)} aria-label={`${t('delete')} ${courseName}`}>⋮</button></div></div>
-          <h2>{courseName}</h2><p>{course.instructor || (isTurkish ? 'Öğretmen eklenmedi' : 'No instructor added')}</p>
+          <div className="study-course-card-top"><span className="study-course-mark">{courseName.slice(0, 1).toLocaleUpperCase()}</span><div className="study-course-card-actions"><button type="button" onClick={() => openEditForm(course)} aria-label={`${isTurkish ? 'Düzenle' : 'Edit'} ${courseName}`}>✎</button><button type="button" onClick={() => void removeCourse(course)} aria-label={`${t('delete')} ${courseName}`} title={t('delete')}>×</button></div></div>
+          <h2>{courseName}</h2>{course.courseCode && <p className="study-course-code">{course.courseCode}</p>}{course.instructor && <p>{course.instructor}</p>}
           <div className="study-course-total"><span>{isTurkish ? 'Toplam çalışma' : 'Total study time'}</span><strong>{formatHours(actual)}</strong></div>
-          <div className="study-course-progress-label"><span>{isTurkish ? 'Haftalık ilerleme' : 'Weekly progress'}</span><strong>{formatHours(actualThisWeek)} / {formatStudyDuration((Number(course.weeklyTarget) || 0) * 60, isTurkish)}</strong></div>
-          <div className="study-course-progress"><i style={{ width: `${percent}%` }} /></div><small>{percent}% {isTurkish ? 'tamamlandı' : 'completed'}</small>
+          {target > 0 ? <><div className="study-course-progress-label"><span>{isTurkish ? 'Haftalık ilerleme' : 'Weekly progress'}</span><strong>{formatHours(actualThisWeek)} / {formatStudyDuration(target, isTurkish)}</strong></div><div className="study-course-progress"><i style={{ width: `${percent}%` }} /></div><small>{percent}% {isTurkish ? 'tamamlandı' : 'completed'}</small></> : <p className="study-course-no-target">{isTurkish ? 'Bu ders için haftalık hedef belirlenmedi.' : 'No weekly target is set for this course.'}</p>}
         </article>;
       })}
     </div> : <section className="study-empty-courses"><span>▤</span><h2>{isTurkish ? 'Henüz ders eklenmedi' : 'No courses yet'}</h2><p>{isTurkish ? 'Derslerini ve haftalık hedeflerini takip etmek için ilk dersini ekle.' : 'Add your first course to track your weekly study goals.'}</p><button className="study-dashboard-cta" type="button" onClick={openAddForm}>＋ {isTurkish ? 'İlk dersi ekle' : 'Add your first course'}</button></section>}

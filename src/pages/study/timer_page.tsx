@@ -90,6 +90,20 @@ export default function StudyTimerPage() {
     setError('');
     if (!subject.trim()) { setError(isTurkish ? 'Lütfen çalışacağın dersi veya konuyu yaz.' : 'Enter the course or subject you are going to study.'); return; }
     if (mode === 'countdown' && plannedSeconds <= 0) { setError(isTurkish ? 'Çalışma süresi sıfırdan büyük olmalı.' : 'Study duration must be greater than zero.'); return; }
+    if (!running && !startedAt) {
+      const nowDate = new Date();
+      const today = dateValue(nowDate);
+      const startMinute = nowDate.getHours() * 60 + nowDate.getMinutes();
+      const endMinute = mode === 'countdown' ? startMinute + Math.ceil(plannedSeconds / 60) : startMinute + 1;
+      const normalizedSubject = subject.trim().toLocaleLowerCase(isTurkish ? 'tr-TR' : 'en-US');
+      const conflict = sessions.records.some((item) => {
+        const scheduledSubject = String(item.subject ?? item.title ?? '').trim().toLocaleLowerCase(isTurkish ? 'tr-TR' : 'en-US');
+        if (String(item.date ?? '') !== today || scheduledSubject === normalizedSubject || !item.startTime || !item.endTime) return false;
+        const toMinutes = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+        return toMinutes(item.startTime) < endMinute && toMinutes(item.endTime) > startMinute;
+      });
+      if (conflict) { setError(isTurkish ? 'Bu saat aralığında haftalık çizelgende başka bir ders var. Sayaç başlatılamadı.' : 'Another course is scheduled during this time. The timer was not started.'); return; }
+    }
     if (running) {
       const total = elapsedRef.current + (segmentStartedRef.current === null ? 0 : Math.max(0, Math.floor((Date.now() - segmentStartedRef.current) / 1000)));
       elapsedRef.current = total; setElapsedSeconds(total); segmentStartedRef.current = null; setRunning(false); setNow(Date.now());
@@ -137,7 +151,7 @@ export default function StudyTimerPage() {
         <input value={subject} onChange={(event) => setSubject(event.target.value)} disabled={Boolean(startedAt)} placeholder={isTurkish ? 'Ders adını yaz' : 'Type a course or subject'} required />
       </label>
       {mode === 'countdown' && <div className="study-timer-duration-settings">
-        <div className="study-timer-custom-duration"><label>{isTurkish ? 'Saat' : 'Hours'}<input type="number" min="0" max="23" value={hours} onChange={(event) => setHours(Math.max(0, Math.min(23, Number(event.target.value) || 0)))} disabled={Boolean(startedAt)} /></label><label>{isTurkish ? 'Dakika' : 'Minutes'}<input type="number" min="0" max="59" value={durationMinutes} onChange={(event) => setDurationMinutes(Math.max(0, Math.min(59, Number(event.target.value) || 0)))} disabled={Boolean(startedAt)} /></label></div>
+        <div className="study-timer-custom-duration"><label>{isTurkish ? 'Saat (s)' : 'Hours (h)'}<input type="number" min="0" max="23" value={hours} onChange={(event) => setHours(Math.max(0, Math.min(23, Number(event.target.value) || 0)))} disabled={Boolean(startedAt)} /></label><label>{isTurkish ? 'Dakika (dk)' : 'Minutes (m)'}<input type="number" min="0" max="59" value={durationMinutes} onChange={(event) => setDurationMinutes(Math.max(0, Math.min(59, Number(event.target.value) || 0)))} disabled={Boolean(startedAt)} /></label></div>
       </div>}
       <div className="study-timer-face" style={{ '--timer-progress': `${progress}%` } as CSSProperties}><strong>{clockText(displayedSeconds)}</strong><small>{mode === 'countdown' ? (running ? (isTurkish ? 'Odaklan' : 'Stay focused') : (isTurkish ? 'Başlamaya hazır' : 'Ready when you are')) : running ? (isTurkish ? 'Çalışma süren kaydediliyor' : 'Tracking your study time') : (isTurkish ? 'Kronometre hazır' : 'Stopwatch ready')}</small></div>
       <div className="study-timer-actions"><button className="study-dashboard-cta" type="button" onClick={toggleRunning} disabled={saved}>{running ? (isTurkish ? 'Duraklat' : 'Pause') : (isTurkish ? (startedAt ? 'Devam et' : 'Başlat') : (startedAt ? 'Resume' : 'Start'))}</button>{startedAt && !saved && <button className="study-dashboard-cta study-timer-finish" type="button" onClick={finishSession} disabled={running && activeElapsed < 1}>{isTurkish ? 'Çalışmayı bitir' : 'Finish study'}</button>}<button className="study-timer-reset" type="button" onClick={reset}>{isTurkish ? (startedAt ? 'Yeni oturum' : 'Sıfırla') : (startedAt ? 'New session' : 'Reset')}</button></div>

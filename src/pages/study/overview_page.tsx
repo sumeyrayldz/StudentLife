@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+﻿import { useMemo, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppLayout from '../../components/AppLayout';
 import { useUserRecords } from '../../hooks/useUserRecords';
@@ -15,7 +15,6 @@ export default function StudyOverviewPage() {
   const { t, i18n } = useTranslation();
   const sessions = useUserRecords<StudyRecord>('studySessions');
   const tasks = useUserRecords<StudyRecord>('tasks');
-  const goals = useUserRecords<StudyRecord>('goals');
   const courses = useUserRecords<StudyRecord>('courses');
   const isTurkish = i18n.resolvedLanguage?.startsWith('tr');
   const locale = isTurkish ? 'tr-TR' : 'en-US';
@@ -26,7 +25,9 @@ export default function StudyOverviewPage() {
   const weekStartKey = dayValue(weekStart), weekEndKey = dayValue(weekEnd);
   const todaySessions = sessions.records.filter((record) => record.date === todayKey);
   const weekSessions = sessions.records.filter((record) => String(record.date ?? '') >= weekStartKey && String(record.date ?? '') <= weekEndKey);
-  const completedWeekSessions = weekSessions.filter((record) => record.completed === true || record.source === 'timer');
+  const completedSessions = sessions.records.filter((record) => record.completed === true || record.source === 'timer');
+  const completedTodaySessions = completedSessions.filter((record) => record.date === todayKey);
+  const completedWeekSessions = completedSessions.filter((record) => String(record.date ?? '') >= weekStartKey && String(record.date ?? '') <= weekEndKey);
   const dailyCompletedMinutes = Array.from({ length: 7 }, (_, index) => {
     const day = new Date(weekStart);
     day.setDate(day.getDate() + index);
@@ -34,12 +35,16 @@ export default function StudyOverviewPage() {
     return completedWeekSessions.filter((record) => record.date === key).reduce((sum, record) => sum + minutes(record), 0);
   });
   const maxDailyMinutes = Math.max(60, ...dailyCompletedMinutes);
-  const todayMinutes = todaySessions.reduce((sum, record) => sum + minutes(record), 0);
-  const weekMinutes = weekSessions.reduce((sum, record) => sum + minutes(record), 0);
+  const todayMinutes = completedTodaySessions.reduce((sum, record) => sum + minutes(record), 0);
+  const weekMinutes = completedWeekSessions.reduce((sum, record) => sum + minutes(record), 0);
+  const todayPlannedMinutes = todaySessions.reduce((sum, record) => sum + Number(record.plannedDurationMinutes || minutes(record)), 0);
+  const weekPlannedMinutes = weekSessions.reduce((sum, record) => sum + Number(record.plannedDurationMinutes || minutes(record)), 0);
+  const todayProgress = todayPlannedMinutes ? Math.min(100, Math.round(todayMinutes / todayPlannedMinutes * 100)) : 0;
+  const weekProgress = weekPlannedMinutes ? Math.min(100, Math.round(weekMinutes / weekPlannedMinutes * 100)) : 0;
   const weekTasks = tasks.records.filter((task) => !task.dueDate || (String(task.dueDate) >= weekStartKey && String(task.dueDate) <= weekEndKey));
   const upcomingTasks = useMemo(() => tasks.records.filter((task) => task.completed !== true).slice().sort((a, b) => `${a.dueDate ?? ''} ${a.dueTime ?? ''}`.localeCompare(`${b.dueDate ?? ''} ${b.dueTime ?? ''}`)).slice(0, 5), [tasks.records]);
   const dateLabel = (value?: string) => value ? new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`)) : '';
-  const error = sessions.error || tasks.error || goals.error || courses.error;
+  const error = sessions.error || tasks.error || courses.error;
   const formatTime = (total: number) => formatStudyDuration(total, Boolean(isTurkish));
 
   return <AppLayout activePage="study" pageTitle={t('studyPageTitle')}><div className="study-dashboard">
@@ -47,15 +52,15 @@ export default function StudyOverviewPage() {
     <StudyTabs active="overview" />
     {error && <p className="data-page-error" role="alert">{t(error)}</p>}
     <div className="study-overview-metrics">
-      <article><span className="study-overview-icon">◷</span><div><small>{isTurkish ? 'Bugünkü çalışma' : 'Study time today'}</small><strong>{formatTime(todayMinutes)}</strong><em>{todaySessions.length} {t('studySessionsCount')}</em></div></article>
-      <article><span className="study-overview-icon">▦</span><div><small>{isTurkish ? 'Bu haftaki çalışma' : 'Study time this week'}</small><strong>{formatTime(weekMinutes)}</strong><em>{weekSessions.length} {t('studySessionsCount')}</em></div></article>
+      <article><span className="study-overview-icon">◷</span><div><small>{isTurkish ? 'Bugünkü çalışma' : 'Study time today'}</small><strong>{formatTime(todayMinutes)} / {formatTime(todayPlannedMinutes)}</strong><em>{completedTodaySessions.length} {t('studySessionsCount')}</em></div><span className="study-overview-ring" style={{ '--progress': `${todayProgress}%` } as CSSProperties}>{todayProgress}%</span></article>
+      <article><span className="study-overview-icon">▦</span><div><small>{isTurkish ? 'Bu haftaki çalışma' : 'Study time this week'}</small><strong>{formatTime(weekMinutes)} / {formatTime(weekPlannedMinutes)}</strong><em>{completedWeekSessions.length} {t('studySessionsCount')}</em></div><span className="study-overview-ring" style={{ '--progress': `${weekProgress}%` } as CSSProperties}>{weekProgress}%</span></article>
       <article><span className="study-overview-icon">☑</span><div><small>{isTurkish ? 'Bu haftaki görevler' : 'Tasks this week'}</small><strong>{weekTasks.filter((task) => task.completed === true).length} / {weekTasks.length}</strong><em>{t('tasksCompleted')}</em></div></article>
       <article><span className="study-overview-icon">▤</span><div><small>{isTurkish ? 'Dersler' : 'Courses'}</small><strong>{courses.records.length}</strong><em>{isTurkish ? 'Ders' : 'Courses'}</em></div></article>
     </div>
     <div className="study-overview-content">
-      <section className="study-overview-panel"><div className="study-overview-panel-title"><div><h2>{isTurkish ? 'Haftalık çalışma' : 'Weekly study'}</h2><p>{new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(weekStart)} – {new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(weekEnd)}</p></div><a href="/study-planner/schedule">{isTurkish ? 'Çizelgeyi aç →' : 'Open schedule →'}</a></div><div className="study-week-bars">{Array.from({ length: 7 }, (_, index) => { const day = new Date(weekStart); day.setDate(day.getDate() + index); const key = dayValue(day); const value = dailyCompletedMinutes[index]; const labels = isTurkish ? ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']; return <div className="study-week-bar" key={key}><strong>{value ? `${Math.round(value / 60 * 10) / 10} ${isTurkish ? 'saat' : (Math.round(value / 60 * 10) / 10 === 1 ? 'hour' : 'hours')}` : ''}</strong><span><i style={{ height: `${value ? Math.min(100, Math.max(3, value / maxDailyMinutes * 100)) : 3}%` }} /></span><small>{labels[index]}</small></div>; })}</div></section>
+      <section className="study-overview-panel"><div className="study-overview-panel-title"><div><h2>{isTurkish ? 'Haftalık çalışma' : 'Weekly study'}</h2><p>{new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(weekStart)} – {new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(weekEnd)}</p></div><a href="/study-planner/schedule">{isTurkish ? 'Çizelgeyi aç →' : 'Open schedule →'}</a></div><div className="study-week-bars">{Array.from({ length: 7 }, (_, index) => { const day = new Date(weekStart); day.setDate(day.getDate() + index); const key = dayValue(day); const value = dailyCompletedMinutes[index]; const labels = isTurkish ? ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']; return <div className="study-week-bar" key={key}><strong>{value ? `${Math.round(value / 60 * 10) / 10}${isTurkish ? 's' : 'h'}` : ''}</strong><span><i style={{ height: `${value ? Math.min(100, Math.max(3, value / maxDailyMinutes * 100)) : 3}%` }} /></span><small>{labels[index]}</small></div>; })}</div></section>
       <section className="study-overview-panel"><div className="study-overview-panel-title"><div><h2>{isTurkish ? 'Yaklaşan görevler' : 'Upcoming tasks'}</h2><p>{isTurkish ? 'Ödev ve sınavlarını takip et' : 'Keep track of assignments and exams'}</p></div><a href="/study-planner/tasks">{isTurkish ? 'Tümünü gör →' : 'View all →'}</a></div><div className="study-overview-task-list">{upcomingTasks.map((task) => <div className={`study-overview-task-row ${taskDeadlineStatus(task.dueDate, task.completed === true)}`} key={task.id}><span className="study-overview-task-check">○</span><div><strong>{task.title}</strong><small>{task.dueDate ? `${t('due')}: ${dateLabel(task.dueDate)}${task.dueTime ? ` | ${task.dueTime}` : ''}` : t(String(task.category ?? 'homework'))}</small></div></div>)}{!upcomingTasks.length && <p className="data-page-empty">{t('noTasks')}</p>}</div></section>
-      <section className="study-overview-panel study-overview-goals"><div className="study-overview-panel-title"><div><h2>{isTurkish ? 'Çalışma hedefleri' : 'Study goals'}</h2><p>{isTurkish ? 'Haftalık hedeflerine göz at' : 'Check your weekly targets'}</p></div><a href="/study-planner/tasks">{isTurkish ? 'Hedefleri düzenle →' : 'Manage goals →'}</a></div>{goals.records.slice(0, 4).map((goal) => { const target = Number(goal.target) || 0, current = Number(goal.current) || 0, percent = target ? Math.min(100, Math.round(current / target * 100)) : 0; return <div className="study-goal-row" key={goal.id}><div><strong>{goal.title}</strong><small>{current} / {target}</small></div><span><i style={{ width: `${percent}%` }} /></span></div>; })}{!goals.loading && goals.records.length === 0 && <p className="data-page-empty">{t('noGoals')}</p>}</section>
     </div>
   </div></AppLayout>;
 }
+
